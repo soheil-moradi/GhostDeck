@@ -7,7 +7,7 @@ if [[ "$(id -u)" == 0 ]]; then
 fi
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-rsync -a --exclude=.git --exclude=node_modules --exclude=dist --exclude=prebuild-src --exclude=.env /workspace/ "$work/"
+rsync -a --exclude=.git --exclude=.cache --exclude=node_modules --exclude=dist --exclude=prebuild-src --exclude=.env /workspace/ "$work/"
 cd "$work"
 node --version
 npm --version

@@ -65,6 +65,6 @@ test("simulation frame has no Node, network or parent bridge", () => {
         const code=fs.readFileSync(path.join(__dirname,"../src/simulation",file),"utf8");
         assert.doesNotMatch(code,/\b(require\(|fetch\(|WebSocket|ipcRenderer|postMessage\(|child_process|parent\.)/);
     }
-    const html=fs.readFileSync(path.join(__dirname,"../src/simulation/index.html"),"utf8");
+    const html=require("../src/ghostdeck/simulation-document.cjs").simulationDocument({id:"ghost"});
     assert.match(html,/connect-src 'none'/);
 });

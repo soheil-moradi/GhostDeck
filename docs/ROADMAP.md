@@ -23,3 +23,12 @@ Implementation status is not release readiness. See [verification](VERIFICATION.
 2. Custom scenario/agency packages, richer fictional maps/dossiers, accessibility and visual refinement.
 3. Additional cinematic sound profiles and boot variations.
 4. CI desktop smoke tests, signed releases and broader platform support (after Linux baseline acceptance).
+
+## Candidate desktop bug-fix iteration (BUG-003–008)
+Source implementation and regression coverage completed; desktop acceptance remains open.
+- BUG-003: viewport grid, primary/selected display bounds, movable window, F11, resize-aware terminal.
+- BUG-004/005: self-contained opaque-origin simulation with hashed local CSS/scripts and mission initialization, controls and import.
+- BUG-006: migrate old generated userData cwd to home without replacing a custom setting.
+- BUG-007: bounded, two-column system summary and scrollable side panels.
+- BUG-008: consistent profile accent across interface, terminal, charts and globe; fictional agency identity, localized simulation controls and existing effect cues.
+- Renderer acceptance: run the desktop smoke on a non-root graphical Linux session and manually verify Wayland dual-monitor placement and the packaged AppImage.

@@ -2,7 +2,8 @@ class GhostDeckControls {
     constructor({settingsDir, shellContainer}) {
         const fs = require("node:fs");
         const path = require("node:path");
-        const { presets, profile } = require("./ghostdeck/agency.cjs");
+        const { presets, profile, effectFor } = require("./ghostdeck/agency.cjs");
+        const { simulationDocument } = require("./ghostdeck/simulation-document.cjs");
         const config = path.join(settingsDir, "agency.json");
         let saved;
         try { saved = JSON.parse(fs.readFileSync(config, "utf8")); } catch (_) {}
@@ -59,6 +60,7 @@ class GhostDeckControls {
             } catch (error) { status.textContent = "Could not save profile"; console.warn(error); }
         };
         const fit = () => requestAnimationFrame(() => window.term?.[window.currentTerm]?.fit());
+        new ResizeObserver(fit).observe(shellContainer.querySelector("#main_shell_innercontainer"));
         const apply = () => {
             const t = labels[current.locale];
             root.style.setProperty("--gd-accent", current.accent);
@@ -84,10 +86,29 @@ class GhostDeckControls {
                 ["r", "g", "b"].forEach((key, i) => { window.theme[key] = rgb[i]; });
                 window.theme.terminal.foreground = current.accent;
                 window.theme.terminal.cursor = current.accent;
+                Object.assign(window.theme.colors, {r:rgb[0],g:rgb[1],b:rgb[2]});
+                if (window.theme.globe) Object.assign(window.theme.globe, {base:current.accent,marker:current.accent,pin:current.accent,satellite:current.accent});
+                const globe = window.mods?.globe?.globe;
+                if (globe?.scene && globe.baseColor !== current.accent) {
+                    globe.setBaseColor(current.accent);
+                    globe.setMarkerColor(current.accent);
+                    globe.setPinColor(current.accent);
+                    globe.satelliteColor = current.accent;
+                }
+                for (const mod of [window.mods?.cpuinfo, window.mods?.conninfo]) {
+                    for (const chart of mod?.charts || []) {
+                        for (const entry of chart.seriesSet || []) entry.options.strokeStyle = current.accent;
+                        if (chart.options?.grid && chart.options.grid.strokeStyle !== "transparent") chart.options.grid.strokeStyle = "rgba(" + rgb.join(",") + ",0.4)";
+                        if (chart.options?.labels) chart.options.labels.fillStyle = current.accent;
+                    }
+                }
             }
             for (const terminal of Object.values(window.term || {})) {
                 if (terminal?.term) terminal.term.options.theme = {...terminal.term.options.theme, foreground: current.accent, cursor: current.accent};
             }
+        };
+        const refreshFrame = () => {
+            if (frame) frame.srcdoc = simulationDocument(current);
         };
         const setMode = next => {
             if (!["normal", "simulation"].includes(next)) return;
@@ -98,13 +119,15 @@ class GhostDeckControls {
                 frame.title = "Unofficial synthetic mission simulator";
                 frame.setAttribute("sandbox", "allow-scripts");
                 // Separate opaque-origin document; no preload, no Node, no network or parent message channel.
-                frame.src = "simulation/index.html#" + current.locale;
+                refreshFrame();
                 sim.append(frame);
             } else if (mode === "normal" && frame) {
                 frame.remove();
                 frame = null;
             }
-            if (current.sound) window.audioManager?.info.play();
+            if (current.sound) {
+                window.audioManager?.[effectFor(current.id)]?.play();
+            }
             apply();
             fit();
         };
@@ -114,13 +137,13 @@ class GhostDeckControls {
             settingsToggle.setAttribute("aria-expanded", String(!panel.hidden));
             fit();
         });
-        select.addEventListener("change", () => { current = profile({ id: select.value, sound: current.sound }); apply(); save(); });
-        custom.addEventListener("change", () => { current = profile({...current, name: custom.value}); apply(); save(); });
+        select.addEventListener("change", () => { current = profile({ id: select.value, sound: current.sound }); apply(); save(); refreshFrame(); });
+        custom.addEventListener("change", () => { current = profile({...current, name: custom.value}); apply(); save(); refreshFrame(); });
         root.querySelector(".gd-accent").addEventListener("input", event => { current = profile({...current, accent: event.target.value}); apply(); });
-        root.querySelector(".gd-accent").addEventListener("change", save);
+        root.querySelector(".gd-accent").addEventListener("change", () => { save(); refreshFrame(); });
         root.querySelector(".gd-language").addEventListener("change", event => {
             current = profile({...current, locale: event.target.value}); apply(); save();
-            if (frame) frame.src = "simulation/index.html#" + current.locale;
+            refreshFrame();
         });
         sound.addEventListener("change", () => { current = profile({...current, sound: sound.checked}); save(); });
         apply();

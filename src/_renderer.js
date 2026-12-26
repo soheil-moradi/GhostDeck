@@ -89,6 +89,15 @@ ipc.send("getKbOverride");
 // Load UI theme
 window._loadTheme = theme => {
 
+    const { profile } = require("./ghostdeck/agency.cjs");
+    let saved;
+    try { saved = JSON.parse(fs.readFileSync(path.join(settingsDir, "agency.json"), "utf8")); } catch (_) {}
+    const agency = profile(saved);
+    const rgb = agency.accent.slice(1).match(/../g).map(n => parseInt(n, 16));
+    Object.assign(theme.colors, {r:rgb[0],g:rgb[1],b:rgb[2]});
+    Object.assign(theme.terminal, {foreground:agency.accent,cursor:agency.accent});
+    if (theme.globe) Object.assign(theme.globe, {base:agency.accent,marker:agency.accent,pin:agency.accent,satellite:agency.accent});
+
     if (document.querySelector("style.theming")) {
         document.querySelector("style.theming").remove();
     }
@@ -264,14 +273,22 @@ async function displayTitleScreen() {
         document.body.appendChild(bootScreen);
     }
     bootScreen.innerHTML = "";
-    window.audioManager.theme.play();
+    const { profile, effectFor } = require("./ghostdeck/agency.cjs");
+    let saved;
+    try { saved = JSON.parse(fs.readFileSync(path.join(settingsDir, "agency.json"), "utf8")); } catch (_) {}
+    const agency = profile(saved);
+    if (agency.sound) window.audioManager[effectFor(agency.id)].play();
 
     await _delay(400);
 
     document.body.setAttribute("class", "");
     bootScreen.setAttribute("class", "center");
     bootScreen.innerHTML = "<h1>GhostDeck</h1>";
-    let title = document.querySelector("section > h1");
+    let title = bootScreen.querySelector("h1");
+    const identity = document.createElement("small");
+    identity.className = "gd-boot-identity";
+    identity.textContent = agency.callSign + " / " + agency.name + " · FICTIONAL PROFILE";
+    bootScreen.append(identity);
 
     await _delay(200);
 
@@ -488,6 +505,7 @@ async function initUI() {
 
     await _delay(200);
 
+    document.body.classList.add("gd-workspace");
     window.ghostdeck = new GhostDeckControls({ settingsDir, shellContainer });
     if (window.settings.checkUpdates === true) window.updateCheck = new UpdateChecker();
 }
@@ -700,7 +718,8 @@ window.openSettings = async () => {
                         <td>monitor</td>
                         <td>Which monitor to spawn the UI in (defaults to primary display)</td>
                         <td><select id="settingsEditor-monitor">
-                            ${(typeof window.settings.monitor !== "undefined") ? "<option>"+window.settings.monitor+"</option>" : ""}
+                            ${(typeof window.settings.monitor !== "undefined" && window.settings.monitor !== "primary") ? "<option>"+_escapeHtml(window.settings.monitor)+"</option>" : ""}
+                            <option value="primary">primary</option>
                             ${monitors}
                         </select></td>
                     </tr>
@@ -730,7 +749,7 @@ window.openSettings = async () => {
                     </tr>
                     <tr>
                         <td>allowWindowed</td>
-                        <td>Allow using F11 key to set the UI in windowed mode</td>
+                        <td>Legacy preference (F11 is always available)</td>
                         <td><select id="settingsEditor-allowWindowed">
                             <option>${window.settings.allowWindowed}</option>
                             <option>${!window.settings.allowWindowed}</option>
@@ -738,7 +757,7 @@ window.openSettings = async () => {
                     </tr>
                     <tr>
                         <td>keepGeometry</td>
-                        <td>Try to keep a 16:9 aspect ratio in windowed mode</td>
+                        <td>Legacy preference (window resizing is now flexible)</td>
                         <td><select id="settingsEditor-keepGeometry">
                             <option>${(window.settings.keepGeometry === false) ? 'false' : 'true'}</option>
                             <option>${(window.settings.keepGeometry === false) ? 'true' : 'false'}</option>
@@ -826,7 +845,7 @@ window.writeSettingsFile = () => {
         clockHours: Number(document.getElementById("settingsEditor-clockHours").value),
         externalNetworkChecks: window.settings.externalNetworkChecks === true,
         checkUpdates: window.settings.checkUpdates === true,
-        monitor: Number(document.getElementById("settingsEditor-monitor").value),
+        monitor: document.getElementById("settingsEditor-monitor").value === "primary" ? "primary" : Number(document.getElementById("settingsEditor-monitor").value),
         nointro: (document.getElementById("settingsEditor-nointro").value === "true"),
         nocursor: (document.getElementById("settingsEditor-nocursor").value === "true"),
         iface: document.getElementById("settingsEditor-iface").value,
@@ -851,13 +870,7 @@ window.writeSettingsFile = () => {
 };
 
 window.toggleFullScreen = () => {
-    let useFullscreen = (electronWin.isFullScreen() ? false : true);
-    electronWin.setFullScreen(useFullscreen);
-
-    //Update settings
-    window.lastWindowState["useFullscreen"] = useFullscreen;
-
-    fs.writeFileSync(lastWindowStateFile, JSON.stringify(window.lastWindowState, "", 4));
+    electronWin.setFullScreen(!electronWin.isFullScreen());
 };
 
 // Display available keyboard shortcuts and custom shortcuts helper
@@ -1083,9 +1096,6 @@ document.addEventListener("keydown", e => {
     if (e.code.startsWith("Alt") && e.ctrlKey && e.shiftKey) {
         e.preventDefault();
     }
-    if (e.key === "F11" && !settings.allowWindowed) {
-        e.preventDefault();
-    }
     if (e.code === "KeyD" && e.ctrlKey) {
         e.preventDefault();
     }
@@ -1113,31 +1123,5 @@ window.onresize = () => {
     }
 };
 
-// See #413
-window.resizeTimeout = null;
+// Native window sizing is managed by the main process and compositor.
 let electronWin = remote.getCurrentWindow();
-electronWin.on("resize", () => {
-    if (settings.keepGeometry === false) return;
-    clearTimeout(window.resizeTimeout);
-    window.resizeTimeout = setTimeout(() => {
-        let win = remote.getCurrentWindow();
-        if (win.isFullScreen()) return false;
-        if (win.isMaximized()) {
-            win.unmaximize();
-            win.setFullScreen(true);
-            return false;
-        }
-
-        let size = win.getSize();
-
-        if (size[0] >= size[1]) {
-            win.setSize(size[0], parseInt(size[0] * 9 / 16));
-        } else {
-            win.setSize(size[1], parseInt(size[1] * 9 / 16));
-        }
-    }, 100);
-});
-
-electronWin.on("leave-full-screen", () => {
-    remote.getCurrentWindow().setSize(960, 540);
-});

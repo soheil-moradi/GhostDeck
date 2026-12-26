@@ -21,6 +21,10 @@ signale.start(`Starting GhostDeck v${app.getVersion()}`);
 signale.info(`With Node ${process.versions.node} and Electron ${process.versions.electron}`);
 signale.info(`Renderer is Chrome ${process.versions.chrome}`);
 
+// Renderer smoke runs use an isolated profile and never touch the normal session.
+const smoke = process.argv.includes("--renderer-smoke");
+const smokeDir = smoke ? require("node:fs").mkdtempSync(require("node:path").join(app.getPath("temp"), "ghostdeck-smoke-")) : null;
+if (smokeDir) app.setPath("userData", smokeDir);
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
     signale.fatal("Error: Another instance of GhostDeck is already running. Cannot proceed.");
@@ -37,6 +41,7 @@ const { pathToFileURL } = require("url");
 const fs = require("fs");
 const which = require("which");
 const Terminal = require("./classes/terminal.class.js").Terminal;
+const {selectDisplay, windowBounds, startupCwd} = require("./ghostdeck/display.cjs");
 
 const uiURL = pathToFileURL(path.join(__dirname, "ui.html")).href;
 function isTrustedRenderer(event) {
@@ -170,25 +175,18 @@ fs.writeFileSync(versionHistoryPath, JSON.stringify(versionHistory, 0, 2), {enco
 function createWindow(settings) {
     signale.info("Creating window...");
 
-    let display;
-    if (!isNaN(settings.monitor)) {
-        display = electron.screen.getAllDisplays()[settings.monitor] || electron.screen.getPrimaryDisplay();
-    } else {
-        display = electron.screen.getPrimaryDisplay();
-    }
-    let {x, y, width, height} = display.bounds;
+    const display = selectDisplay(electron.screen.getAllDisplays(), electron.screen.getPrimaryDisplay(), settings.monitor);
+    const fullscreen = !process.argv.includes("--windowed") && settings.forceFullscreen !== false && require(lastWindowStateFile).useFullscreen !== false;
+    const bounds = windowBounds(display);
     win = new BrowserWindow({
         title: "GhostDeck",
-        x,
-        y,
-        width,
-        height,
+        ...bounds,
         show: false,
         resizable: true,
-        movable: settings.allowWindowed || false,
-        fullscreen: settings.forceFullscreen || false,
+        movable: true,
+        fullscreen,
         autoHideMenuBar: true,
-        frame: settings.allowWindowed || false,
+        frame: true,
         backgroundColor: '#000000',
         webPreferences: {
             devTools: true,
@@ -226,11 +224,33 @@ function createWindow(settings) {
 
     signale.complete("Frontend window created!");
     win.show();
-    if (!settings.allowWindowed) {
-        win.setResizable(false);
-    } else if (!require(lastWindowStateFile)["useFullscreen"]) {
-        win.setFullScreen(false);
-    }
+    const rememberFullscreen = value => {
+        try { fs.writeFileSync(lastWindowStateFile, JSON.stringify({useFullscreen:value}, null, 4)); }
+        catch (err) { signale.warn("Could not save fullscreen state: " + err.message); }
+    };
+    win.on("enter-full-screen", () => rememberFullscreen(true));
+    win.on("leave-full-screen", () => rememberFullscreen(false));
+    win.webContents.on("before-input-event", (event, input) => {
+        if (input.type === "keyDown" && input.key === "F11" && !input.isAutoRepeat) {
+            event.preventDefault();
+            win.setFullScreen(!win.isFullScreen());
+        }
+    });
+    // The Wayland compositor owns placement; only resize/reposition a disappearing
+    // display's window on X11 where global coordinates are supported.
+    const recoverDisplay = () => {
+        if (!win || win.isDestroyed() || win.isFullScreen() || process.env.XDG_SESSION_TYPE === "wayland") return;
+        const area = win.getBounds();
+        const visible = electron.screen.getAllDisplays().some(({bounds:b}) =>
+            area.x < b.x+b.width && area.x+area.width > b.x && area.y < b.y+b.height && area.y+area.height > b.y);
+        if (!visible) win.setBounds(windowBounds(electron.screen.getPrimaryDisplay()));
+    };
+    electron.screen.on("display-removed", recoverDisplay);
+    electron.screen.on("display-metrics-changed", recoverDisplay);
+    win.on("closed", () => {
+        electron.screen.removeListener("display-removed", recoverDisplay);
+        electron.screen.removeListener("display-metrics-changed", recoverDisplay);
+    });
 
     signale.watch("Waiting for frontend connection...");
 }
@@ -244,7 +264,15 @@ app.on('ready', async () => {
     signale.info(`Shell found at ${settings.shell}`);
     signale.success(`Settings loaded!`);
 
-    if (!require("fs").existsSync(settings.cwd)) throw new Error("Configured cwd path does not exist.");
+    // Migrate the old generated default without overwriting a custom directory.
+    const cwd = startupCwd(settings.cwd, app.getPath("userData"), app.getPath("home"));
+    if (cwd !== settings.cwd) {
+        const stored = JSON.parse(fs.readFileSync(settingsFile, "utf8"));
+        stored.cwd = cwd;
+        fs.writeFileSync(settingsFile, JSON.stringify(stored, null, 4));
+        settings.cwd = cwd;
+    }
+    if (!fs.existsSync(settings.cwd)) throw new Error("Configured cwd path does not exist.");
 
     // See #366
     let cleanEnv = { ...process.env };
@@ -351,6 +379,16 @@ app.on('ready', async () => {
         if (!isTrustedRenderer(e)) return;
         if (typeof arg === "string" && /^[a-zA-Z0-9_-]+$/.test(arg) && fs.existsSync(path.join(kblayoutsDir, arg + ".json"))) kbOverride = arg;
     });
+    if (smoke) {
+        let result = 0;
+        try { await require("./ghostdeck/renderer-smoke.cjs").run(win); }
+        catch (error) { console.error(error); result = 1; }
+        tty.onclosed = () => {};
+        tty.close();
+        Object.values(extraTtys).forEach(term => term?.close());
+        win.destroy();
+        app.exit(result);
+    }
 });
 
 app.on('window-all-closed', () => {
@@ -367,3 +405,5 @@ app.on('before-quit', () => {
     });
     signale.complete("Shutting down...");
 });
+
+if (smokeDir) process.on("exit", () => { try { fs.rmSync(smokeDir, {recursive:true, force:true}); } catch (_) {} });

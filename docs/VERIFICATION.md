@@ -28,3 +28,25 @@ docker compose -f compose.yaml -f compose.proxy.yaml run --rm builder build
 ./dist/GhostDeck-Linux-x86_64.AppImage
 ```
 The audit command returns nonzero for known remaining findings. Omit the proxy overlay when unnecessary. Do not disable the Electron/Chromium sandbox.
+
+## BUG-003–008 iteration (2026-12-26)
+Parent: d6276cc9fa7158e5e1196e02d969745311548448 (development branch).
+The owner previously built and launched the AppImage (after resolving FUSE), then reported dual-monitor layout and simulation initialization defects. This supersedes the earlier baseline launch limitation, but does not verify this iteration.
+
+Observed in the development workspace:
+- `npm test`: 11 passed, 0 failed, including display/cwd, generated-document CSP hashes and simulation UI script contract tests (VM DOM harness, not a browser).
+- `ELECTRON_RUN_AS_NODE=1 ./node_modules/.bin/electron scripts/check-native.cjs`: passed, Electron 45.8.2 / Node 24.24.0 / ABI 150.
+- `ELECTRON_RUN_AS_NODE=1 ./node_modules/.bin/electron scripts/check-terminal-ipc.cjs`: passed, trusted IPC, untrusted sender rejection and listener cleanup.
+- Native checks used existing candidate dependencies from the adjacent workspace, not a fresh install.
+- Full renderer smoke attempted using `./node_modules/.bin/electron src --renderer-smoke --nointro --windowed`; Chromium ProcessSingleton failed on Unix socket creation (Operation not permitted) before UI startup. No sandbox flags or permission bypass used.
+- Source checks and `git diff --check` passed. New AppImage build, actual Chromium isolation assertion and visual/dual-monitor acceptance are pending. No release or master change.
+
+Desktop smoke (isolated temporary profile, non-root, graphical Linux; does not use the builder's display):
+```sh
+npm ci --no-audit
+npm ci --prefix src --omit=peer --no-audit
+./node_modules/.bin/install-electron
+./node_modules/.bin/electron-rebuild -m src
+./node_modules/.bin/electron src --renderer-smoke --nointro --windowed
+```
+Alternatively use the normal Docker build command above and run the resulting AppImage with `--renderer-smoke --nointro --windowed`. The smoke tests actual viewport containment, mission initialization/controls, agency refresh, terminal retention and opaque-origin/Node/network isolation. Manual checks: normal and simulation layout at both displays, F11, custom mission import, agency persistence, keyboard, tabs, PDF, monitoring and clean shutdown. Wayland compositor owns window placement; selecting a specific global position is not guaranteed. Changing agency/locale/accent or leaving Simulation resets the exercise. Current mission narrative text remains English; controls support EN/FA/RU. Existing cues are reused, not new custom soundtracks. Legacy privileged renderer remains outside the isolated simulation and still requires the separate security migration in the roadmap.

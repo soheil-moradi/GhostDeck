@@ -2,7 +2,17 @@
 (() => {
     const { missions, createEngine, createCustomEngine } = GhostDeckSimulation;
     const byId = id => document.getElementById(id);
-    const locale = ["en", "fa", "ru"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "en";
+    const agency = JSON.parse(decodeURIComponent(document.body.dataset.profile));
+    const locale = ["en", "fa", "ru"].includes(agency.locale) ? agency.locale : "en";
+    document.body.dataset.agency = agency.id;
+    byId("agency-name").textContent = agency.name;
+    byId("agency-mark").textContent = agency.callSign;
+    const extra = {
+        en: ["Exercise progress", "Fictional operations grid", "Exercise dossier", "Import synthetic JSON", "Awaiting exercise start.", "Local simulation · no live systems"],
+        fa: ["پیشرفت تمرین", "نقشه عملیاتی خیالی", "پرونده تمرین", "ورود داده ساختگی JSON", "در انتظار آغاز تمرین.", "شبیه‌سازی محلی · بدون سامانه واقعی"],
+        ru: ["Ход учения", "Вымышленная схема", "Досье учения", "Импорт JSON", "Ожидание начала.", "Локальная симуляция · без доступа к системам"]
+    }[locale];
+    ["phase-label","map-label","dossier-label","import-label","empty-log","init-status"].forEach((id,i) => { byId(id).textContent = extra[i]; });
     const copy = {
         en: ["UNOFFICIAL SIMULATION · SYNTHETIC DATA ONLY", "Mission", "Synthetic event log", "Start", "Next", "Reset", "Auto", "Pause"],
         fa: ["شبیه‌سازی غیررسمی · فقط داده ساختگی", "مأموریت", "رویدادهای ساختگی", "شروع", "بعدی", "بازنشانی", "خودکار", "توقف"],
@@ -38,6 +48,10 @@
         byId("auto").disabled = snapshot.status === "COMPLETE";
         byId("progress").max = snapshot.total;
         byId("progress").value = snapshot.progress;
+        byId("phase").textContent = snapshot.progress + " / " + snapshot.total;
+        byId("dossier").textContent = snapshot.title + " · " + snapshot.id.toUpperCase() + " · " + snapshot.status;
+        byId("empty-log").hidden = snapshot.events.length > 0;
+        document.querySelectorAll(".node").forEach((node,i) => node.classList.toggle("active", snapshot.progress > 0 && i < Math.ceil(snapshot.progress / snapshot.total * 4)));
         const events = byId("events");
         events.replaceChildren(...snapshot.events.map(event => {
             const li = document.createElement("li");
@@ -83,4 +97,5 @@
     window.addEventListener("pagehide", stop);
     stop();
     render();
+    document.body.classList.add("ready");
 })();

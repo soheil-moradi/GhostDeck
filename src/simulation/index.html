@@ -2,18 +2,36 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src file:; style-src file:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="__GD_CSP__">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GhostDeck — Simulation</title>
-<link rel="stylesheet" href="simulation.css">
-<script defer src="engine.js"></script>
-<script defer src="interface.js"></script>
+<style>__GD_STYLE__</style>
 </head>
-<body>
-<header><strong id="simulation-label">UNOFFICIAL SIMULATION · SYNTHETIC DATA ONLY</strong><span id="mission-state" role="status">READY</span></header>
+<body data-profile="__GD_PROFILE__">
+<header>
+  <div class="identity"><span id="agency-mark" aria-hidden="true">GD</span><div><strong id="agency-name">Ghost Division</strong><small id="simulation-label">UNOFFICIAL SIMULATION · SYNTHETIC DATA ONLY</small></div></div>
+  <span id="mission-state" role="status">READY</span>
+</header>
 <main>
-  <section class="brief"><label for="mission" id="mission-label">Mission</label><select id="mission"></select><h1 id="title"></h1><p id="briefing"></p><div class="controls"><button id="next">Start</button><button id="reset">Reset</button><button id="auto" aria-pressed="false">Auto</button></div><progress id="progress" value="0" max="4"></progress><label for="import-mission">Import synthetic JSON</label><input id="import-mission" type="file" accept=".json,application/json"><span id="import-status" role="status"></span></section>
-  <section class="timeline"><h2 id="event-label">Synthetic event log</h2><ol id="events" aria-live="polite"></ol></section>
+  <section class="brief">
+    <label for="mission" id="mission-label">Mission</label><select id="mission"></select>
+    <h1 id="title"></h1><p id="briefing"></p>
+    <div class="controls"><button id="next">Start</button><button id="reset">Reset</button><button id="auto" aria-pressed="false">Auto</button></div>
+    <div class="progress-label"><span id="phase-label">Exercise progress</span><output id="phase"></output></div>
+    <progress id="progress" value="0" max="4"></progress>
+    <details><summary id="import-label">Import synthetic JSON</summary><input id="import-mission" type="file" accept=".json,application/json"><span id="import-status" role="status"></span></details>
+  </section>
+  <section class="operations">
+    <h2 id="map-label">Fictional operations grid</h2>
+    <div class="map" aria-label="Abstract fictional sector diagram">
+      <div class="radar"></div><div class="node n1"><i></i>A</div><div class="node n2"><i></i>B</div><div class="node n3"><i></i>C</div><div class="node n4"><i></i>D</div>
+    </div>
+    <div class="dossier"><h2 id="dossier-label">Exercise dossier</h2><p id="dossier"></p></div>
+  </section>
+  <section class="timeline"><h2 id="event-label">Synthetic event log</h2><ol id="events" aria-live="polite"></ol><p id="empty-log">Awaiting exercise start.</p></section>
 </main>
+<footer id="init-status" role="status">Initializing simulation…</footer>
+<script>__GD_ENGINE__</script>
+<script>__GD_INTERFACE__</script>
 </body>
 </html>

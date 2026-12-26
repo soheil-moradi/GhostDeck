@@ -19,4 +19,6 @@ function profile(input = {}) {
     const locale = locales.includes(input.locale) ? input.locale : preset.locale;
     return { id, name, accent, locale, callSign: preset.callSign, sound: input.sound !== false };
 }
-module.exports = { presets, profile, locales };
+const effects = {ghost:"info",cia:"scan",nsa:"granted",mois:"expand",mi6:"panels",fsb:"alarm",custom:"info"};
+const effectFor = id => effects[profile({id}).id];
+module.exports = { presets, profile, locales, effectFor };

@@ -1,0 +1,14 @@
+name: ghostdeck
+services:
+  builder:
+    build:
+      context: .
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    working_dir: /workspace
+    volumes:
+      - .:/workspace:ro
+      - ./dist:/output
+    environment:
+      HOME: /tmp/ghostdeck-home
+    init: true
+    command: ["build"]

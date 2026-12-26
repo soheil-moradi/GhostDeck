@@ -1,0 +1,8 @@
+services:
+  builder:
+    network_mode: host
+    environment:
+      SOCKS5_UPSTREAM: "${SOCKS5_UPSTREAM:-127.0.0.1:45621}"
+      PROXY_PORT: "${PROXY_PORT:-18118}"
+      NPM_CONFIG_REGISTRY: "${NPM_CONFIG_REGISTRY:-https://registry.npmjs.org/}"
+      PROXY_BYPASS: "${PROXY_BYPASS:-localhost,127.0.0.1}"

@@ -47,3 +47,14 @@ Electron renderer has Node integration enabled and context isolation disabled; a
 ## Dependency remediation (stage 1)
 
 Run `docker compose run --rm builder remediate` to resolve the four candidate runtime dependency updates, install them in a disposable workspace and run the Electron PTY test. On success, candidate manifests appear in `dist/remediation/src/`. Review and commit both files together; the existing tracked manifests remain unchanged until then. `docker compose run --rm builder audit` writes separate JSON reports to `dist/`. Persistent download caches live in `.cache/ghostdeck/`; create this directory as the host user before starting Compose. No global npm audit fix --force is used.
+
+## Optional Linux proxy
+
+Copy .env.example to .env and adjust the local SOCKS endpoint if necessary. Start with the public npm registry to avoid private registry URLs in generated lockfiles. If using an authorized private npm group, set NPM_CONFIG_REGISTRY and add its host to PROXY_BYPASS as needed; inspect generated manifests and lockfiles for private URLs before committing. Do not put credentials in tracked files.
+
+```sh
+docker compose -f compose.yaml -f compose.proxy.yaml build builder
+docker compose -f compose.yaml -f compose.proxy.yaml run --rm builder remediate
+```
+
+The override uses Linux host networking to access the host loopback SOCKS5 endpoint. Privoxy listens on host loopback only for the lifetime of the build; choose a free adapter port. TLS verification stays enabled. The default Compose file remains isolated. Proxy mode has not yet been runtime tested.

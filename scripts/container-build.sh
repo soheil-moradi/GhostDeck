@@ -6,9 +6,13 @@ if [[ "$(id -u)" == 0 ]]; then
     exit 1
 fi
 work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
+proxy_pid=""
+trap 'if [[ -n "$proxy_pid" ]]; then kill "$proxy_pid" 2>/dev/null || true; wait "$proxy_pid" 2>/dev/null || true; fi; rm -rf "$work"' EXIT
 rsync -a --exclude=.git --exclude=.cache --exclude=node_modules --exclude=dist --exclude=prebuild-src --exclude=.env /workspace/ "$work/"
 cd "$work"
+if [[ -n "${SOCKS5_UPSTREAM:-}" ]]; then
+    source scripts/proxy-env.sh
+fi
 node --version
 npm --version
 if [[ "${1:-build}" == "remediate" ]]; then

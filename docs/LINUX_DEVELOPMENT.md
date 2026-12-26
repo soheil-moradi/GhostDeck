@@ -10,6 +10,7 @@ Install Git, a supported Node.js runtime (start with Node 22), npm, Python 3, ma
 npm ci
 npm ci --prefix src
 ./node_modules/.bin/electron-rebuild -m src
+ELECTRON_RUN_AS_NODE=1 ./node_modules/.bin/electron scripts/check-native.cjs
 npm run start
 ```
 

@@ -45,3 +45,8 @@ src/node_modules
 
 # Local Docker download caches
 .cache/ghostdeck/
+
+# Private local build settings
+.env
+.env.*
+!.env.example

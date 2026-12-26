@@ -2,7 +2,22 @@
 
 Status: source reviewed; runtime not yet verified. Run as an ordinary user on a disposable Linux desktop or VM, not a production administrator workstation. Do not expose terminal ports or disable Electron sandbox protections.
 
-## Candidate setup
+## Docker-first candidate setup (preferred)
+
+Requires Git, Docker Engine and Compose on the host. Create the output directory as your regular user. From the repository root:
+
+```sh
+mkdir -p dist
+export HOST_UID=$(id -u) HOST_GID=$(id -g)
+docker compose build builder
+docker compose run --rm builder check
+docker compose run --rm builder audit
+docker compose run --rm builder build
+```
+
+The audit command can fail on reported vulnerabilities; investigate them before trusting or running the artifact. The build targets the container's native x64 or arm64 architecture and disables publishing. Run the resulting AppImage as a regular user on an isolated Linux desktop after review. Its filename retains upstream branding until the branding milestone. Docker builds and runtime checks remain unverified. The current implementation uses a disposable workspace rather than persistent dependency volumes to avoid stale native modules.
+
+## Alternative host-based candidate setup
 
 Install Git, a supported Node.js runtime (start with Node 22), npm, Python 3, make, C/C++ compiler, rsync and your distribution's Electron runtime libraries. From the repository root:
 

@@ -8,6 +8,7 @@ services:
     volumes:
       - .:/workspace:ro
       - ./dist:/output
+      - ./.cache/ghostdeck:/tmp/ghostdeck-home
     environment:
       HOME: /tmp/ghostdeck-home
     init: true

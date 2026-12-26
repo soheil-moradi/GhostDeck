@@ -11,6 +11,17 @@ rsync -a --exclude=.git --exclude=node_modules --exclude=dist --exclude=prebuild
 cd "$work"
 node --version
 npm --version
+if [[ "${1:-build}" == "remediate" ]]; then
+    npm install --package-lock-only --ignore-scripts --no-audit --prefix src --save-exact systeminformation@5.33.41 ws@7.5.16 nanoid@3.3.20 smoothie@1.36.1
+    npm ci
+    npm ci --prefix src
+    ./node_modules/.bin/electron-rebuild -m src
+    ELECTRON_RUN_AS_NODE=1 ./node_modules/.bin/electron scripts/check-native.cjs
+    mkdir -p /output/remediation/src
+    cp src/package.json src/package-lock.json /output/remediation/src/
+    echo "Candidate manifests exported; review and commit together before use."
+    exit 0
+fi
 npm ci
 npm ci --prefix src
 ./node_modules/.bin/electron-rebuild -m src
@@ -19,8 +30,9 @@ case "${1:-build}" in
     check) ;;
     audit)
         result=0
-        npm audit || result=1
-        npm audit --prefix src || result=1
+        npm audit --json > /output/audit-root.json || result=1
+        npm audit --prefix src --json > /output/audit-src.json || result=1
+        echo "Audit reports saved in dist/"
         exit "$result"
         ;;
     build)
@@ -39,5 +51,5 @@ case "${1:-build}" in
             install -m 0755 "$artifact" /output/
         done
         ;;
-    *) echo "Usage: check | audit | build" >&2; exit 2 ;;
+    *) echo "Usage: check | audit | build | remediate" >&2; exit 2 ;;
 esac

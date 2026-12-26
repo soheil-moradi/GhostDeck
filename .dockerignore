@@ -5,3 +5,5 @@ dist
 prebuild-src
 .env
 *.log
+
+.cache

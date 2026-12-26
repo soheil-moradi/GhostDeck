@@ -7,7 +7,7 @@ Status: source reviewed; runtime not yet verified. Run as an ordinary user on a 
 Requires Git, Docker Engine and Compose on the host. Create the output directory as your regular user. From the repository root:
 
 ```sh
-mkdir -p dist
+mkdir -p dist .cache/ghostdeck
 export HOST_UID=$(id -u) HOST_GID=$(id -g)
 docker compose build builder
 docker compose run --rm builder check
@@ -43,3 +43,7 @@ These commands are a proposed baseline, not a verified installation. Stop at the
 ## Outstanding risks
 
 Electron renderer has Node integration enabled and context isolation disabled; a separate security migration is required. Loopback binding and corrected client counting reduce exposure but do not authenticate clients. Existing security test is not reliable as an automated regression test (no meaningful exit status and assumptions about HTTP status). Native node-pty 0.10.1 compatibility with Electron 37 remains unverified. Both lockfile headers were inspected; the root version differs from its manifest. No dependencies have been upgraded and no runtime or audit result is claimed. Existing README installation scripts are obsolete.
+
+## Dependency remediation (stage 1)
+
+Run `docker compose run --rm builder remediate` to resolve the four candidate runtime dependency updates, install them in a disposable workspace and run the Electron PTY test. On success, candidate manifests appear in `dist/remediation/src/`. Review and commit both files together; the existing tracked manifests remain unchanged until then. `docker compose run --rm builder audit` writes separate JSON reports to `dist/`. Persistent download caches live in `.cache/ghostdeck/`; create this directory as the host user before starting Compose. No global npm audit fix --force is used.

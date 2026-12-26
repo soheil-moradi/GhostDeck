@@ -52,8 +52,8 @@ class Modal {
             <h1>${this.title}</h1>
             ${this.type === "custom" ? options.html : "<h5>"+this.message+"</h5>"}
             <div>`;
-            buttons.forEach(b => {
-                DOMstring += `<button onclick="${b.action}">${b.label}</button>`;
+            buttons.forEach((b, index) => {
+                DOMstring += `<button data-modal-button="${index}" ${b.handler ? "" : `onclick="${b.action}"`}>${b.label}</button>`;
             });
         DOMstring += `</div>
         </div>`;
@@ -89,6 +89,7 @@ class Modal {
         let tmp = document.createElement("div");
         tmp.innerHTML = DOMstring;
         let element = tmp.firstChild;
+        buttons.forEach((b, index) => { if (b.handler) element.querySelector(`[data-modal-button="${index}"]`).addEventListener("click", b.handler); });
 
         element.addEventListener("mousedown", () => {
             this.focus();

@@ -305,79 +305,30 @@ class FilesystemDisplay {
             }
 
             let filesDOM = ``;
+            const actions = [];
+            const { shellQuote } = require("./security-policy.cjs");
             blockList.forEach((e, blockIndex) => {
                 let hidden = e.hidden ? " hidden" : "";
 
-                let cmdPrefix = `if (window.keyboard.container.dataset.isCtrlOn == "true") {
-                                electron.shell.openPath(fsDisp.cwd[${blockIndex}].path);
-                                electronWin.minimize();
-                            } else if (window.keyboard.container.dataset.isShiftOn == "true") {
-                                window.term[window.currentTerm].write("\\""+fsDisp.cwd[${blockIndex}].path+"\\"");
-                            } else {
-                          `.replace(/\n+ */g, ''); // Minify
-
-                let cmdSuffix = `}`;
-
-                let cmd;
-
-                if (!this._noTracking) {
-                    if (e.type === "dir" || e.type.endsWith("Dir")) {
-                        cmd = `window.term[window.currentTerm].writelr("cd \\""+fsDisp.cwd[${blockIndex}].name+"\\"")`;
-                    } else if (e.type === "up") {
-                        cmd = `window.term[window.currentTerm].writelr("cd ..")`;
-                    } else if (e.type === "disk" || e.type === "rom" || e.type === "usb") {
-                        if (process.platform === "win32") {
-                            cmd = `window.term[window.currentTerm].writelr("${e.path.replace(/\\/g, '')}")`;
-                        } else {
-                            cmd = `window.term[window.currentTerm].writelr("cd \\"${e.path.replace(/\\/g, '')}\\"")`;
-                        }
-                    } else {
-                        cmd = `window.term[window.currentTerm].write("\\""+fsDisp.cwd[${blockIndex}].path+"\\"")`;
+                const itemType = e.type;
+                let action = () => {
+                    const keyboard = window.keyboard.container.dataset;
+                    const term = window.term[window.currentTerm];
+                    if (itemType === "system") return;
+                    if (itemType === "showDisks") return this.readDevices();
+                    if (itemType === "up") return this._noTracking ? this.readFS(path.resolve(this.dirpath, "..")) : term.writelr("cd ..");
+                    if (keyboard.isCtrlOn === "true") return electron.shell.openPath(e.path);
+                    if (keyboard.isShiftOn === "true") return term.write(shellQuote(e.path));
+                    if (itemType === "edex-theme") return window.themeChanger(e.name.slice(0, -5));
+                    if (itemType === "edex-kblayout") return window.remakeKeyboard(e.name.slice(0, -5));
+                    if (itemType === "edex-settings") return window.openSettings();
+                    if (itemType === "edex-shortcuts") return window.openShortcutsHelp();
+                    if (itemType === "file") return this.openFile(blockIndex);
+                    if (itemType === "dir" || itemType.endsWith("Dir") || ["disk", "rom", "usb"].includes(itemType)) {
+                        return this._noTracking ? this.readFS(e.path) : term.writelr("cd -- " + shellQuote(e.path));
                     }
-                } else {
-                    if (e.type === "dir" || e.type.endsWith("Dir")) {
-                        cmd = `window.fsDisp.readFS(fsDisp.cwd[${blockIndex}].path)`;
-                    } else if (e.type === "up") {
-                        cmd = `window.fsDisp.readFS(path.resolve(window.fsDisp.dirpath, ".."))`;
-                    } else if (e.type === "disk" || e.type === "rom" || e.type === "usb") {
-                        cmd = `window.fsDisp.readFS("${e.path.replace(/\\/g, '')}")`;
-                    } else {
-                        cmd = `window.term[window.currentTerm].write("\\""+fsDisp.cwd[${blockIndex}].path+"\\"")`;
-                    }
-                }
-
-                if (e.type === "file") {
-                    cmd = `window.fsDisp.openFile(${blockIndex})`;
-                }
-
-                if (e.type === "system") {
-                    cmd = "";
-                }
-
-                if (e.type === "showDisks") {
-                    cmd = `window.fsDisp.readDevices()`;
-                    cmdPrefix = '';
-                    cmdSuffix = '';
-                }
-
-                if (e.type === "up") {
-                    // cmd is OS-specific and defined above
-                    cmdPrefix = '';
-                    cmdSuffix = '';
-                }
-
-                if (e.type === "edex-theme") {
-                    cmd = `window.themeChanger("${e.name.slice(0, -5)}")`;
-                }
-                if (e.type === "edex-kblayout") {
-                    cmd = `window.remakeKeyboard("${e.name.slice(0, -5)}")`;
-                }
-                if (e.type === "edex-settings") {
-                    cmd = `window.openSettings()`;
-                }
-                if (e.type === "edex-shortcuts") {
-                    cmd = `window.openShortcutsHelp()`;
-                }
+                    return term.write(shellQuote(e.path));
+                };
 
                 let icon = "";
                 let type = "";
@@ -452,7 +403,7 @@ class FilesystemDisplay {
                 // Handle displayable media
                 if (e.type === 'video' || e.type === 'audio' || e.type === 'image') {
                     this.cwd[blockIndex].type = e.type;
-                    cmd = `window.fsDisp.openMedia(${blockIndex})`;
+                    action = () => this.openMedia(blockIndex);
                 }
 
                 if (typeof e.size === "number") {
@@ -466,17 +417,21 @@ class FilesystemDisplay {
                     e.lastAccessed = "--";
                 }
 
-                filesDOM += `<div class="fs_disp_${e.type}${hidden} animationWait" onclick='${cmdPrefix+cmd+cmdSuffix}'>
+                actions.push(action);
+                filesDOM += `<div class="fs_disp_${_escapeHtml(e.type)}${hidden} animationWait">
                                 <svg viewBox="0 0 ${icon.width} ${icon.height}" fill="${this.iconcolor}">
                                     ${icon.svg}
                                 </svg>
-                                <h3>${e.name}</h3>
-                                <h4>${type}</h4>
+                                <h3>${_escapeHtml(e.name)}</h3>
+                                <h4>${_escapeHtml(type)}</h4>
                                 <h4>${e.size}</h4>
                                 <h4>${e.lastAccessed}</h4>
                             </div>`;
             });
             this.filesContainer.innerHTML = filesDOM;
+            Array.from(this.filesContainer.children).forEach((element, index) => element.addEventListener("click", () => {
+                try { actions[index](); } catch (error) { console.warn("File action unavailable", error); }
+            }));
 
             if (this.filesContainer.getAttribute("class").endsWith("disks")) {
                 document.getElementById("fs_space_bar").setAttribute("onclick", "window.fsDisp.render(window.fsDisp.cwd)");
@@ -525,12 +480,12 @@ class FilesystemDisplay {
 
             // See #226
             if (!isNaN(fsBlock.use)) {
-                this.space_bar.text.innerHTML = `Mount <strong>${displayMount}</strong> used <strong>${Math.round(fsBlock.use)}%</strong>`;
+                this.space_bar.text.innerHTML = `Mount <strong>${_escapeHtml(displayMount)}</strong> used <strong>${Math.round(fsBlock.use)}%</strong>`;
                 this.space_bar.bar.value = Math.round(fsBlock.use);
             } else if (!isNaN((fsBlock.size / fsBlock.used) * 100)) {
                 let usage = Math.round((fsBlock.size / fsBlock.used) * 100);
 
-                this.space_bar.text.innerHTML = `Mount <strong>${displayMount}</strong> used <strong>${usage}%</strong>`;
+                this.space_bar.text.innerHTML = `Mount <strong>${_escapeHtml(displayMount)}</strong> used <strong>${usage}%</strong>`;
                 this.space_bar.bar.value = usage;
             } else {
                 this.space_bar.text.innerHTML = "Could not calculate mountpoint usage.";
@@ -609,25 +564,27 @@ class FilesystemDisplay {
                             if (err) {
                                 new Modal({
                                     type: "info",
-                                    title: "Failed to load file: " + block.path,
-                                    html: err
+                                    title: "Failed to load file",
+                                    message: _escapeHtml(err.message)
                                 });
                                 console.log(err);
+                                return;
                             };
                             window.keyboard.detach();
                             new Modal(
                                 {
                                     type: "custom",
                                     title: _escapeHtml(name),
-                                    html: `<textarea id="fileEdit" rows="40" cols="150" spellcheck="false">${data}</textarea><p id="fedit-status"></p>`,
+                                    html: `<textarea id="fileEdit" rows="40" cols="150" spellcheck="false"></textarea><p id="fedit-status"></p>`,
                                     buttons: [
-                                        {label:"Save to Disk",action:`window.writeFile('${block.path}')`}
+                                        {label:"Save to Disk", handler: () => window.writeFile(block.path)}
                                     ]
                                 }, () => {
                                     window.keyboard.attach();
                                     window.term[window.currentTerm].term.focus();
                                 }
                             );
+                            document.getElementById("fileEdit").value = data;
                         });
                    break;
                 }
@@ -646,13 +603,13 @@ class FilesystemDisplay {
 
             switch (type || block.type) {
                 case "image":
-                    html = `<img class="fsDisp_mediaDisp" src="${window._encodePathURI(path || block.path)}" ondragstart="return false;">`;
+                    html = `<img class="fsDisp_mediaDisp" src="${_escapeHtml(window._encodePathURI(path || block.path))}" ondragstart="return false;">`;
                     break;
                 case "audio":
                     html = `<div>
                                 <div class="media_container" data-fullscreen="false">
                                     <audio class="media fsDisp_mediaDisp" preload="auto">
-                                        <source src="${window._encodePathURI(path || block.path)}">
+                                        <source src="${_escapeHtml(window._encodePathURI(path || block.path))}">
                                         Unsupported audio format!
                                     </audio>
                                     <div class="media_controls" data-state="hidden">
@@ -684,7 +641,7 @@ class FilesystemDisplay {
                     html = `<div>
                                 <div class="media_container" data-fullscreen="false">
                                     <video class="media fsDisp_mediaDisp" preload="auto">
-                                        <source src="${window._encodePathURI(path || block.path)}">
+                                        <source src="${_escapeHtml(window._encodePathURI(path || block.path))}">
                                         Unsupported video format!
                                     </video>
                                     <div class="media_controls" data-state="hidden">

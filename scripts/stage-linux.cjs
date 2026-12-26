@@ -1,0 +1,13 @@
+"use strict";
+const fs = require("node:fs");
+const path = require("node:path");
+const { execFileSync } = require("node:child_process");
+const root = path.resolve(__dirname, "..");
+const source = path.join(root, "src");
+const stage = path.join(root, "prebuild-src");
+fs.rmSync(stage, {recursive:true,force:true});
+fs.cpSync(source, stage, {recursive:true, filter:file => !file.split(path.sep).includes("node_modules")});
+fs.copyFileSync(path.join(root,"LICENSE"),path.join(stage,"LICENSE"));
+fs.copyFileSync(path.join(root,"docs/ATTRIBUTION.md"),path.join(stage,"ATTRIBUTION.md"));
+execFileSync("npm",["ci","--omit=peer","--no-audit"],{cwd:stage,stdio:"inherit"});
+execFileSync(path.join(root,"node_modules/.bin/electron-rebuild"),["-m",stage],{cwd:root,stdio:"inherit"});

@@ -1,11 +1,11 @@
-# Security Policy
+# Security policy (development candidate)
 
-## Supported Versions
+GhostDeck is not approved for use on sensitive or production workstations while the legacy privileged renderer remains. Report security issues privately via the repository owner's established contact channels; avoid posting credentials or exploit details publicly.
 
-We support the [latest released version](https://github.com/GitSquared/edex-ui/releases/latest), and the current development version (`master` branch).
-
-## Reporting a Vulnerability
-
-If you're concerned about a potential or proven security vulnerability in this software, please get in touch by sending an email at [`gabriel@saillard.dev`](mailto:%22Gabriel%20SAILLARD%22%20%3Cgabriel%40saillard.dev%3E?subject=%5BSECURITY%5D%20eDEX-UI%20vulnerability%20concern&body=(Please%20describe%20what%20code%20you%20think%20is%20vulnerable%2C%20and%20provide%20a%20way%20to%20reproduce%20the%20issue%20if%20possible)).
-
-If your email subject contains the `[SECURITY]` tag, you will be surfaced to the front of my inbox and should expect a response in 24 hours or less. The link above will set you up with a subject template.
+- The application exposes no legacy PTY TCP or WebSocket listener. Only the expected UI main frame can send PTY/telemetry IPC.
+- A sandboxed, opaque-origin simulation iframe has no Node integration, no IPC bridge, and a restrictive content policy.
+- PDF.js uses a maintained dependency and explicitly disables evaluation/XFA. Local PDF rendering remains subject to desktop testing.
+- GeoIP is optional and reads an authorized local MMDB; archives are never downloaded automatically.
+- Navigation and popup creation are denied; Chromium experimental features and arbitrary systeminformation dispatch are disabled.
+- Legacy Node integration, context isolation disabled, remote module, inline event handlers and additional input surfaces remain open risks. Do not treat the above as equivalent to full Electron isolation.
+- Build candidates must not be released until residual advisories, native ABI, UI regression and sandbox behavior have been verified. Never use `npm audit fix --force` or `--no-sandbox`.

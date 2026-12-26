@@ -1,0 +1,47 @@
+name: Linux candidate checks
+on:
+  push:
+    branches: [master, "dev/**"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      HOST_UID: "1001"
+      HOST_GID: "1001"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare non-root output
+        run: |
+          echo "HOST_UID=$(id -u)" >> "$GITHUB_ENV"
+          echo "HOST_GID=$(id -g)" >> "$GITHUB_ENV"
+          mkdir -p dist .cache/ghostdeck
+      - name: Build Docker builder
+        run: docker compose build builder
+      - name: Unit and native integration checks
+        run: docker compose run --rm builder check
+      - name: Capture dependency audit
+        continue-on-error: true
+        run: docker compose run --rm builder audit
+      - name: Require a valid runtime audit (no high or critical)
+        run: |
+          python3 - <<'PY'
+          import json
+          with open("dist/audit-src.json") as f: d = json.load(f)
+          v = d["metadata"]["vulnerabilities"]
+          assert v["high"] + v["critical"] == 0, v
+          PY
+      - name: Package candidate (no release)
+        run: docker compose run --rm builder build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ghostdeck-linux-candidate
+          path: |
+            dist/*.AppImage
+            dist/audit-*.json
+          if-no-files-found: warn

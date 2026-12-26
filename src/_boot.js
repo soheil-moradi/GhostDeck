@@ -1,9 +1,9 @@
 const signale = require("signale");
-const {app, BrowserWindow, dialog, shell} = require("electron");
+const {app, BrowserWindow, dialog} = require("electron");
 
 process.on("uncaughtException", e => {
     signale.fatal(e);
-    dialog.showErrorBox("eDEX-UI crashed", e.message || "Cannot retrieve error message.");
+    dialog.showErrorBox("GhostDeck crashed", e.message || "Cannot retrieve error message.");
     if (tty) {
         tty.close();
     }
@@ -17,13 +17,13 @@ process.on("uncaughtException", e => {
     process.exit(1);
 });
 
-signale.start(`Starting eDEX-UI v${app.getVersion()}`);
+signale.start(`Starting GhostDeck v${app.getVersion()}`);
 signale.info(`With Node ${process.versions.node} and Electron ${process.versions.electron}`);
 signale.info(`Renderer is Chrome ${process.versions.chrome}`);
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
-    signale.fatal("Error: Another instance of eDEX is already running. Cannot proceed.");
+    signale.fatal("Error: Another instance of GhostDeck is already running. Cannot proceed.");
     app.exit(1);
 }
 
@@ -33,13 +33,19 @@ const electron = require("electron");
 require('@electron/remote/main').initialize()
 const ipc = electron.ipcMain;
 const path = require("path");
-const url = require("url");
+const { pathToFileURL } = require("url");
 const fs = require("fs");
 const which = require("which");
 const Terminal = require("./classes/terminal.class.js").Terminal;
 
+const uiURL = pathToFileURL(path.join(__dirname, "ui.html")).href;
+function isTrustedRenderer(event) {
+    return win && !win.isDestroyed() && event.sender === win.webContents &&
+        event.senderFrame?.routingId === win.webContents.mainFrame.routingId &&
+        event.senderFrame?.processId === win.webContents.mainFrame.processId && event.senderFrame.url === uiURL;
+}
 ipc.on("log", (e, type, content) => {
-    signale[type](content);
+    if (isTrustedRenderer(e) && ["error", "debug", "info", "note", "warn"].includes(type) && typeof content === "string") signale[type](content.slice(0, 4096));
 });
 
 var win, tty, extraTtys;
@@ -57,11 +63,6 @@ const innerFontsDir = path.join(__dirname, "assets/fonts");
 // See #222
 if (process.env.http_proxy) delete process.env.http_proxy;
 if (process.env.https_proxy) delete process.env.https_proxy;
-
-// Bypass GPU acceleration blocklist, trading a bit of stability for a great deal of performance, mostly on Linux
-app.commandLine.appendSwitch("ignore-gpu-blocklist");
-app.commandLine.appendSwitch("enable-gpu-rasterization");
-app.commandLine.appendSwitch("enable-video-decode");
 
 // Fix userData folder not setup on Windows
 try {
@@ -84,7 +85,7 @@ if (!fs.existsSync(settingsFile)) {
         disableFeedbackAudio: false,
         clockHours: 24,
         pingAddr: "1.1.1.1",
-        port: 3000,
+        externalNetworkChecks: false,
         nointro: false,
         nocursor: false,
         forceFullscreen: true,
@@ -178,7 +179,7 @@ function createWindow(settings) {
     let {x, y, width, height} = display.bounds;
     width++; height++;
     win = new BrowserWindow({
-        title: "eDEX-UI",
+        title: "GhostDeck",
         x,
         y,
         width,
@@ -192,22 +193,37 @@ function createWindow(settings) {
         backgroundColor: '#000000',
         webPreferences: {
             devTools: true,
-	    enableRemoteModule: true,
+
             contextIsolation: false,
             backgroundThrottling: false,
             webSecurity: true,
             nodeIntegration: true,
             nodeIntegrationInSubFrames: false,
             allowRunningInsecureContent: false,
-            experimentalFeatures: settings.experimentalFeatures || false
+            experimentalFeatures: false,
+            webviewTag: false,
+            nodeIntegrationInWorker: false
         }
     });
 
-    win.loadURL(url.format({
-        pathname: path.join(__dirname, 'ui.html'),
-        protocol: 'file:',
-        slashes: true
-    }));
+    require("@electron/remote/main").enable(win.webContents);
+    win.webContents.session.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
+    win.webContents.session.setPermissionCheckHandler(() => false);
+    win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    win.webContents.on("will-attach-webview", event => event.preventDefault());
+    win.webContents.on("will-navigate", (event, target) => {
+        if ((typeof target === "string" ? target : target?.url) !== uiURL) event.preventDefault();
+    });
+    win.webContents.on("did-start-navigation", (_event, details, _sameDocument, isMainFrame) => {
+        // Electron versions use either NavigationDetails or positional arguments.
+        const main = typeof details === "object" ? details.isMainFrame : isMainFrame;
+        if (main && tty) {
+            tty.disconnectRenderer();
+            if (extraTtys) Object.values(extraTtys).forEach(term => term?.close());
+            if (extraTtys) Object.keys(extraTtys).forEach(key => { extraTtys[key] = null; });
+        }
+    });
+    win.loadFile(path.join(__dirname, "ui.html"));
 
     signale.complete("Frontend window created!");
     win.show();
@@ -223,6 +239,7 @@ function createWindow(settings) {
 app.on('ready', async () => {
     signale.pending(`Loading settings file...`);
     let settings = require(settingsFile);
+    if (typeof settings.shellArgs === "string") settings.shellArgs = settings.shellArgs.trim() ? settings.shellArgs.trim().split(/\s+/) : [];
     signale.pending(`Resolving shell path...`);
     settings.shell = await which(settings.shell).catch(e => { throw(e) });
     signale.info(`Shell found at ${settings.shell}`);
@@ -231,23 +248,24 @@ app.on('ready', async () => {
     if (!require("fs").existsSync(settings.cwd)) throw new Error("Configured cwd path does not exist.");
 
     // See #366
-    let cleanEnv = await require("shell-env")(settings.shell).catch(e => { throw e; });
+    let cleanEnv = { ...process.env };
 
     Object.assign(cleanEnv, {
         TERM: "xterm-256color",
         COLORTERM: "truecolor",
-        TERM_PROGRAM: "eDEX-UI",
+        TERM_PROGRAM: "GhostDeck",
         TERM_PROGRAM_VERSION: app.getVersion()
     }, settings.env);
 
-    signale.pending(`Creating new terminal process on port ${settings.port || '3000'}`);
+    signale.pending(`Creating new terminal process using Electron IPC`);
     tty = new Terminal({
         role: "server",
         shell: settings.shell,
         params: settings.shellArgs || '',
         cwd: settings.cwd,
         env: cleanEnv,
-        port: settings.port || 3000
+        port: 3000,
+        isTrustedRenderer
     });
     signale.success(`Terminal back-end initialized!`);
     tty.onclosed = (code, signal) => {
@@ -269,63 +287,49 @@ app.on('ready', async () => {
 
     // Support for multithreaded systeminformation calls
     signale.pending("Starting multithreaded calls controller...");
-    require("./_multithread.js");
+    require("./_multithread.js")(isTrustedRenderer);
 
     createWindow(settings);
 
     // Support for more terminals, used for creating tabs (currently limited to 4 extra terms)
     extraTtys = {};
-    let basePort = settings.port || 3000;
-    basePort = Number(basePort) + 2;
+    const basePort = 3002;
 
     for (let i = 0; i < 4; i++) {
         extraTtys[basePort+i] = null;
     }
 
-    ipc.on("ttyspawn", (e, arg) => {
+    ipc.handle("ttyspawn", (e) => {
+        if (!isTrustedRenderer(e)) throw new Error("Untrusted terminal request");
         let port = null;
         Object.keys(extraTtys).forEach(key => {
             if (extraTtys[key] === null && port === null) {
-                extraTtys[key] = {};
                 port = key;
             }
         });
 
         if (port === null) {
             signale.error("TTY spawn denied (Reason: exceeded max TTYs number)");
-            e.sender.send("ttyspawn-reply", "ERROR: max number of ttys reached");
+            return "ERROR: max number of ttys reached";
         } else {
-            signale.pending(`Creating new TTY process on port ${port}`);
+            signale.pending(`Creating new TTY process for channel ${port}`);
             let term = new Terminal({
                 role: "server",
                 shell: settings.shell,
                 params: settings.shellArgs || '',
                 cwd: tty.tty._cwd || settings.cwd,
                 env: cleanEnv,
-                port: port
+                port: Number(port),
+                isTrustedRenderer
             });
             signale.success(`New terminal back-end initialized at ${port}`);
             term.onclosed = (code, signal) => {
-                term.ondisconnected = () => {};
-                term.wss.close();
                 signale.complete(`TTY exited at ${port}`, code, signal);
-                extraTtys[term.port] = null;
-                term = null;
+                if (extraTtys[port] === term) extraTtys[port] = null;
             };
-            term.onopened = pid => {
-                signale.success(`TTY ${port} connected to frontend (process PID ${pid})`);
-            };
-            term.onresized = () => {};
-            term.ondisconnected = () => {
-                term.onclosed = () => {};
-                term.close();
-                term.wss.close();
-                extraTtys[term.port] = null;
-                term = null;
-            };
-
+            term.onopened = pid => signale.success(`TTY ${port} connected (PID ${pid})`);
             extraTtys[port] = term;
-            e.sender.send("ttyspawn-reply", "SUCCESS: "+port);
+            return "SUCCESS: "+port;
         }
     });
 
@@ -333,29 +337,20 @@ app.on('ready', async () => {
     let themeOverride = null;
     let kbOverride = null;
     ipc.on("getThemeOverride", (e, arg) => {
+        if (!isTrustedRenderer(e)) return;
         e.sender.send("getThemeOverride", themeOverride);
     });
     ipc.on("getKbOverride", (e, arg) => {
+        if (!isTrustedRenderer(e)) return;
         e.sender.send("getKbOverride", kbOverride);
     });
     ipc.on("setThemeOverride", (e, arg) => {
-        themeOverride = arg;
+        if (!isTrustedRenderer(e)) return;
+        if (typeof arg === "string" && /^[a-zA-Z0-9_-]+$/.test(arg) && fs.existsSync(path.join(themesDir, arg + ".json"))) themeOverride = arg;
     });
     ipc.on("setKbOverride", (e, arg) => {
-        kbOverride = arg;
-    });
-});
-
-app.on('web-contents-created', (e, contents) => {
-    // Prevent creating more than one window
-    contents.on('new-window', (e, url) => {
-        e.preventDefault();
-        shell.openExternal(url);
-    });
-
-    // Prevent loading something else than the UI
-    contents.on('will-navigate', (e, url) => {
-        if (url !== contents.getURL()) e.preventDefault();
+        if (!isTrustedRenderer(e)) return;
+        if (typeof arg === "string" && /^[a-zA-Z0-9_-]+$/.test(arg) && fs.existsSync(path.join(kblayoutsDir, arg + ".json"))) kbOverride = arg;
     });
 });
 
@@ -365,8 +360,8 @@ app.on('window-all-closed', () => {
 });
 
 app.on('before-quit', () => {
-    tty.close();
-    Object.keys(extraTtys).forEach(key => {
+    tty?.close();
+    Object.keys(extraTtys || {}).forEach(key => {
         if (extraTtys[key] !== null) {
             extraTtys[key].close();
         }

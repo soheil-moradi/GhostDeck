@@ -1,0 +1,23 @@
+#ghostdeck-controls { --gd-accent:#70dfcf; width:100%; flex:0 0 auto; color:var(--gd-accent); padding:.3vh .25vw .5vh; box-sizing:border-box; font-family:system-ui,sans-serif; font-size:clamp(10px,1.18vh,14px); }
+#ghostdeck-controls [hidden] { display:none!important; }
+.gd-toolbar,.gd-status,.gd-profile { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.gd-toolbar { padding:.4vh 0; }
+.gd-brand { font-size:1.45vh; letter-spacing:.14em; }
+.gd-call { flex:1; overflow-wrap:anywhere; color:#a6b8c1; }
+.gd-modes { display:flex; gap:3px; }
+#ghostdeck-controls button,#ghostdeck-controls select,#ghostdeck-controls input { font:inherit; color:inherit; background:#0c1820; border:1px solid #354751; border-radius:3px; padding:.35em .65em; min-height:2.2em; box-sizing:border-box; }
+#ghostdeck-controls button { cursor:pointer; }
+#ghostdeck-controls button[aria-pressed="true"] { background:var(--gd-accent); color:#0b171d; border-color:var(--gd-accent); font-weight:700; }
+#ghostdeck-controls button:focus-visible,#ghostdeck-controls select:focus-visible,#ghostdeck-controls input:focus-visible { outline:2px solid var(--gd-accent); outline-offset:2px; }
+.gd-status { justify-content:space-between; padding:.3vh 0; border-bottom:1px solid #354751; font-size:clamp(9px,1vh,12px); }
+.gd-real { color:#b6dacf; }
+.gd-disclaimer { color:#d4b078; }
+.gd-profile { background:#101c24; padding:6px; margin-top:4px; max-height:8vh; overflow:auto; }
+.gd-profile label { display:flex; gap:4px; align-items:center; }
+.gd-profile input[type="color"] { width:36px; padding:2px!important; }
+.gd-profile input[type="text"] { width:130px; }
+.gd-simulation { margin:.5vh 0; height:clamp(125px,22vh,260px); overflow:hidden; border:1px solid #dbb272; background:#151d24; }
+.gd-simulation iframe { display:block; width:100%;height:100%; border:0; }
+#main_shell_innercontainer { min-height:0; flex:1 1 auto; }
+#main_shell_tabs { flex-shrink:0; }
+@media(prefers-reduced-motion:reduce) { #ghostdeck-controls * { animation:none!important;transition:none!important; } }

@@ -1,8 +1,8 @@
 {
-  "name": "edex-ui",
-  "productName": "eDEX-UI",
-  "version": "3.0.0",
-  "description": "A science fiction desktop running everywhere. Awesome.",
+  "name": "ghostdeck",
+  "productName": "GhostDeck",
+  "version": "0.1.0",
+  "description": "Linux terminal and cinematic intelligence simulation workstation",
   "keywords": [
     "desktop",
     "sci-fi",
@@ -14,37 +14,36 @@
   "main": "src/_boot.js",
   "scripts": {
     "start": "electron src --nointro",
-    "rebuild-native": "npm rebuild && cd src && npm rebuild && cd ..",
-    "prebuild-linux": "rsync -a --info=progress2 src/ prebuild-src --exclude node_modules && node prebuild-minify.js && cd prebuild-src && npm install",
+    "rebuild-native": "electron-rebuild -m src",
+    "prebuild-linux": "node scripts/stage-linux.cjs",
     "prebuild-darwin": "rsync -a src/ prebuild-src --exclude node_modules && node prebuild-minify.js && cd prebuild-src && npm install",
     "prebuild-windows": "mkdir prebuild-src && xcopy src\\* prebuild-src\\ /E /C /Q /Y && node prebuild-minify.js && cd prebuild-src && npm install",
-    "build-linux": "./node_modules/.bin/electron-builder build -l --x64 --arm64 --armv7l && find dist/ -name '*.AppImage' -exec chmod a+x {} \\;",
+    "build-linux": "electron-builder build --linux AppImage --publish never --config.electronDist=node_modules/electron/dist",
     "build-darwin": "./node_modules/.bin/electron-builder build -m",
     "build-windows": "node_modules\\.bin\\electron-builder build -w",
     "postbuild-linux": "rm -R prebuild-src",
     "postbuild-darwin": "rm -R prebuild-src",
     "postbuild-windows": "rmdir /S /Q prebuild-src",
-    "test": "rsync -a --info=progress2 src/ prebuild-src --exclude node_modules && node prebuild-minify.js && cd prebuild-src && npm install && snyk test && cd .. && rm -R prebuild-src",
+    "test": "node --test tests/*.test.cjs",
     "init-file-icons": "git submodule update --init",
     "update-file-icons": "git submodule foreach git pull origin master && node file-icons-generator.js"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/GitSquared/edex-ui.git"
+    "url": "git+https://github.com/soheil-moradi/GhostDeck.git"
   },
   "author": "Gabriel 'Squared' SAILLARD <gabriel@saillard.dev> (https://gaby.dev)",
   "license": "GPL-3.0",
   "bugs": {
-    "url": "https://github.com/GitSquared/edex-ui/issues"
+    "url": "https://github.com/soheil-moradi/GhostDeck/issues"
   },
-  "homepage": "https://github.com/GitSquared/edex-ui#readme",
+  "homepage": "https://github.com/soheil-moradi/GhostDeck",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.13.0"
   },
   "build": {
-    "appId": "com.edex.ui",
-    "productName": "eDEX-UI",
-    "publish": "github",
+    "appId": "io.github.soheil_moradi.ghostdeck",
+    "productName": "GhostDeck",
     "asar": true,
     "compression": "normal",
     "copyright": "Copyright © 2017-2021 Gabriel 'Squared' SAILLARD <gabriel@saillard.dev> (https://gaby.dev)",
@@ -53,17 +52,17 @@
       "app": "prebuild-src"
     },
     "forceCodeSigning": false,
-    "npmRebuild": true,
-    "artifactName": "eDEX-UI-${os}-${arch}.${ext}",
+    "npmRebuild": false,
+    "artifactName": "GhostDeck-${os}-${arch}.${ext}",
     "linux": {
       "target": [
         "AppImage"
       ],
       "category": "System",
-      "icon": "media/linuxIcons"
+      "icon": "media/ghostdeck-icons"
     },
     "appImage": {
-      "artifactName": "eDEX-UI-Linux-${arch}.AppImage"
+      "artifactName": "GhostDeck-Linux-${arch}.AppImage"
     },
     "mac": {
       "target": [
@@ -78,7 +77,7 @@
       "icon": "media/icon.icns"
     },
     "dmg": {
-      "artifactName": "eDEX-UI-macOS-${arch}.dmg"
+      "artifactName": "GhostDeck-macOS-${arch}.dmg"
     },
     "win": {
       "target": [
@@ -93,23 +92,32 @@
       "icon": "media/icon.ico"
     },
     "nsis": {
-      "artifactName": "eDEX-UI-Windows-${arch}.exe",
+      "artifactName": "GhostDeck-Windows-${arch}.exe",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "deleteAppDataOnUninstall": true
-    }
-  },
-  "dependencies": {
-    "clean-css": "^5.3.3",
-    "electron": "^37.6.0",
-    "electron-builder": "^26.7.0",
-    "electron-rebuild": "^3.2.9",
-    "mime-types": "^3.0.2",
-    "node-abi": "^4.26.0",
-    "node-json-minify": "^3.0.0",
-    "terser": "^5.46.0"
+    },
+    "files": [
+      "**/*",
+      "!**/node_modules/electron/**/*"
+    ]
   },
   "optionalDependencies": {
     "cson-parser": "^4.0.9"
+  },
+  "devDependencies": {
+    "@electron/rebuild": "4.2.1",
+    "clean-css": "^5.3.3",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "mime-types": "^3.0.2",
+    "node-abi": "4.45.0",
+    "node-json-minify": "^3.0.0",
+    "terser": "5.51.4"
+  },
+  "overrides": {
+    "tar@^7.5.4": "8.2.1",
+    "semver@~7.7.3": "7.8.6",
+    "minimatch@^10.2.5": "11.0.27"
   }
 }

@@ -11,7 +11,7 @@ window._escapeHtml = text => {
         '"': '&quot;',
         "'": '&#039;'
     };
-    return text.replace(/[&<>"']/g, m => {return map[m];});
+    return String(text).replace(/[&<>"']/g, m => {return map[m];});
 };
 window._encodePathURI = uri => {
     return encodeURI(uri).replace(/#/g, "%23");
@@ -31,7 +31,8 @@ window._delay = ms => {
 
 // Initiate basic error handling
 window.onerror = (msg, path, line, col, error) => {
-    document.getElementById("boot_screen").innerHTML += `${error} :  ${msg}<br/>==> at ${path}  ${line}:${col}`;
+    const boot = document.getElementById("boot_screen");
+    if (boot) boot.append(document.createTextNode(`${error}: ${msg} at ${path}:${line}:${col}\n`));
 };
 
 const path = require("path");
@@ -59,7 +60,7 @@ if (remote.process.argv.includes("--nointro")) {
 } else {
     window.settings.nointroOverride = false;
 }
-if (electron.remote.process.argv.includes("--nocursor")) {
+if (remote.process.argv.includes("--nocursor")) {
     window.settings.nocursorOverride = true;
 } else {
     window.settings.nocursorOverride = false;
@@ -144,8 +145,8 @@ function initGraphicalErrorHandling() {
     window.onerror = (msg, path, line, col, error) => {
         let errorModal = new Modal({
             type: "error",
-            title: error,
-            message: `${msg}<br/>        at ${path}  ${line}:${col}`
+            title: _escapeHtml(error),
+            message: `${_escapeHtml(msg)}<br/> at ${_escapeHtml(path)} ${line}:${col}`
         });
         window.edexErrorsModals.push(errorModal);
 
@@ -176,27 +177,8 @@ function waitForFonts() {
 
 // A proxy function used to add multithreading to systeminformation calls - see backend process manager @ _multithread.js
 function initSystemInformationProxy() {
-    const { nanoid } = require("nanoid/non-secure");
-
     window.si = new Proxy({}, {
-        apply: () => {throw new Error("Cannot use sysinfo proxy directly as a function")},
-        set: () => {throw new Error("Cannot set a property on the sysinfo proxy")},
-        get: (target, prop, receiver) => {
-            return function(...args) {
-                let callback = (typeof args[args.length - 1] === "function") ? true : false;
-
-                return new Promise((resolve, reject) => {
-                    let id = nanoid();
-                    ipc.once("systeminformation-reply-"+id, (e, res) => {
-                        if (callback) {
-                            args[args.length - 1](res);
-                        }
-                        resolve(res);
-                    });
-                    ipc.send("systeminformation-call", prop, id, ...args);
-                });
-            };
-        }
+        get: (_target, prop) => (...args) => ipc.invoke("systeminformation-call", prop, ...args)
     });
 }
 
@@ -204,7 +186,7 @@ function initSystemInformationProxy() {
 window.audioManager = new AudioManager();
 
 // See #223
-electron.remote.app.focus();
+remote.app.focus();
 
 let i = 0;
 if (window.settings.nointro || window.settings.nointroOverride) {
@@ -243,7 +225,7 @@ function displayLine() {
 
     switch(true) {
         case i === 2:
-            bootScreen.innerHTML += `eDEX-UI Kernel version ${electron.remote.app.getVersion()} boot at ${Date().toString()}; root:xnu-1699.22.73~1/RELEASE_X86_64`;
+            bootScreen.innerHTML += `GhostDeck ${remote.app.getVersion()} — cinematic startup`;
         case i === 4:
             setTimeout(displayLine, 500);
             break;
@@ -288,7 +270,7 @@ async function displayTitleScreen() {
 
     document.body.setAttribute("class", "");
     bootScreen.setAttribute("class", "center");
-    bootScreen.innerHTML = "<h1>eDEX-UI</h1>";
+    bootScreen.innerHTML = "<h1>GhostDeck</h1>";
     let title = document.querySelector("section > h1");
 
     await _delay(200);
@@ -334,7 +316,7 @@ async function getDisplayName() {
         return user;
 
     try {
-        user = await require("username")();
+        user = require("node:os").userInfo().username;
     } catch (e) {}
 
     return user;
@@ -386,7 +368,7 @@ async function initUI() {
 
     getDisplayName().then(user => {
         if (user) {
-            greeter.innerHTML += `Welcome back, <em>${user}</em>`;
+            greeter.textContent = `Welcome back, ${user}`;
         } else {
             greeter.innerHTML += "Welcome back";
         }
@@ -476,18 +458,18 @@ async function initUI() {
         0: new Terminal({
             role: "client",
             parentId: "terminal0",
-            port: window.settings.port || 3000
+            port: 3000
         })
     };
     window.currentTerm = 0;
     window.term[0].onprocesschange = p => {
-        document.getElementById("shell_tab0").innerHTML = `<p>MAIN - ${p}</p>`;
+        document.getElementById("shell_tab0").textContent = `MAIN - ${p}`;
     };
     // Prevent losing hardware keyboard focus on the terminal when using touch keyboard
     window.onmouseup = e => {
-        if (window.keyboard.linkedToTerm) window.term[window.currentTerm].term.focus();
+        if (!e.target.closest?.("#ghostdeck-controls") && window.keyboard.linkedToTerm) window.term[window.currentTerm]?.term.focus();
     };
-    window.term[0].term.writeln("\033[1m"+`Welcome to eDEX-UI v${electron.remote.app.getVersion()} - Electron v${process.versions.electron}`+"\033[0m");
+    window.term[0].term.writeln("\033[1m"+`Welcome to GhostDeck v${remote.app.getVersion()} - Electron v${process.versions.electron}`+"\033[0m");
 
     await _delay(100);
 
@@ -506,10 +488,12 @@ async function initUI() {
 
     await _delay(200);
 
-    window.updateCheck = new UpdateChecker();
+    window.ghostdeck = new GhostDeckControls({ settingsDir, shellContainer });
+    if (window.settings.checkUpdates === true) window.updateCheck = new UpdateChecker();
 }
 
 window.themeChanger = theme => {
+    if (typeof theme !== "string" || !/^[a-zA-Z0-9_-]+$/.test(theme)) return;
     ipc.send("setThemeOverride", theme);
     setTimeout(() => {
         window.location.reload(true);
@@ -517,6 +501,7 @@ window.themeChanger = theme => {
 };
 
 window.remakeKeyboard = layout => {
+    if (typeof layout !== "string" || !/^[a-zA-Z0-9_-]+$/.test(layout)) return;
     document.getElementById("keyboard").innerHTML = "";
     window.keyboard = new Keyboard({
         layout: path.join(keyboardsDir, layout+".json" || settings.keyboard+".json"),
@@ -550,10 +535,10 @@ window.focusShellTab = number => {
         window.term[number] = null;
 
         document.getElementById("shell_tab"+number).innerHTML = "<p>LOADING...</p>";
-        ipc.send("ttyspawn", "true");
-        ipc.once("ttyspawn-reply", (e, r) => {
+        ipc.invoke("ttyspawn").then(r => {
             if (r.startsWith("ERROR")) {
-                document.getElementById("shell_tab"+number).innerHTML = "<p>ERROR</p>";
+                document.getElementById("shell_tab"+number).innerHTML = "<p>ERROR — retry</p>";
+                delete window.term[number];
             } else if (r.startsWith("SUCCESS")) {
                 let port = Number(r.substr(9));
 
@@ -573,7 +558,7 @@ window.focusShellTab = number => {
                 };
 
                 window.term[number].onprocesschange = p => {
-                    document.getElementById("shell_tab"+number).innerHTML = `<p>#${number+1} - ${p}</p>`;
+                    document.getElementById("shell_tab"+number).textContent = `#${number+1} - ${p}`;
                 };
 
                 document.getElementById("shell_tab"+number).innerHTML = `<p>::${port}</p>`;
@@ -581,6 +566,10 @@ window.focusShellTab = number => {
                     window.focusShellTab(number);
                 }, 500);
             }
+        }).catch(err => {
+            delete window.term[number];
+            document.getElementById("shell_tab"+number).textContent = "ERROR — retry";
+            console.error(err);
         });
     }
 };
@@ -590,20 +579,20 @@ window.openSettings = async () => {
     if (document.getElementById("settingsEditor")) return;
 
     // Build lists of available keyboards, themes, monitors
-    let keyboards, themes, monitors, ifaces;
+    let keyboards = "", themes = "", monitors = "", ifaces = "";
     fs.readdirSync(keyboardsDir).forEach(kb => {
         if (!kb.endsWith(".json")) return;
         kb = kb.replace(".json", "");
         if (kb === window.settings.keyboard) return;
-        keyboards += `<option>${kb}</option>`;
+        keyboards += `<option>${_escapeHtml(kb)}</option>`;
     });
     fs.readdirSync(themesDir).forEach(th => {
         if (!th.endsWith(".json")) return;
         th = th.replace(".json", "");
         if (th === window.settings.theme) return;
-        themes += `<option>${th}</option>`;
+        themes += `<option>${_escapeHtml(th)}</option>`;
     });
-    for (let i = 0; i < electron.remote.screen.getAllDisplays().length; i++) {
+    for (let i = 0; i < remote.screen.getAllDisplays().length; i++) {
         if (i !== window.settings.monitor) monitors += `<option>${i}</option>`;
     }
     let nets = await window.si.networkInterfaces();
@@ -616,7 +605,7 @@ window.openSettings = async () => {
 
     new Modal({
         type: "custom",
-        title: `Settings <i>(v${electron.remote.app.getVersion()})</i>`,
+        title: `Settings <i>(v${remote.app.getVersion()})</i>`,
         html: `<table id="settingsEditor">
                     <tr>
                         <th>Key</th>
@@ -691,9 +680,9 @@ window.openSettings = async () => {
                         </select></td>
                     </tr>
                     <tr>
-                        <td>port</td>
+                        <td>PTY transport</td>
                         <td>Local port to use for UI-shell connection</td>
-                        <td><input type="number" id="settingsEditor-port" value="${window.settings.port}"></td>
+                        <td><input type="number" id="settingsEditor-port" value="3000" disabled></td>
                     </tr>
                     <tr>
                         <td>pingAddr</td>
@@ -789,8 +778,8 @@ window.openSettings = async () => {
                     </tr>
                     <tr>
                         <td>experimentalFeatures</td>
-                        <td>Toggle Chrome's experimental web features (DANGEROUS)</td>
-                        <td><select id="settingsEditor-experimentalFeatures">
+                        <td>Experimental web features are disabled</td>
+                        <td><select id="settingsEditor-experimentalFeatures" disabled>
                             <option>${window.settings.experimentalFeatures}</option>
                             <option>${!window.settings.experimentalFeatures}</option>
                         </select></td>
@@ -802,7 +791,7 @@ window.openSettings = async () => {
             {label: "Open in External Editor", action:`electron.shell.openPath('${settingsFile}');electronWin.minimize();`},
             {label: "Save to Disk", action: "window.writeSettingsFile()"},
             {label: "Reload UI", action: "window.location.reload(true);"},
-            {label: "Restart eDEX", action: "electron.remote.app.relaunch();electron.remote.app.quit();"}
+            {label: "Restart GhostDeck", action: "remote.app.relaunch();remote.app.quit();"}
         ]
     }, () => {
         // Link the keyboard back to the terminal
@@ -814,13 +803,14 @@ window.openSettings = async () => {
 };
 
 window.writeFile = (path) => {
-    fs.writeFile(path, document.getElementById("fileEdit").value, "utf-8", () => {
-        document.getElementById("fedit-status").innerHTML = "<i>File saved.</i>";
+    fs.writeFile(path, document.getElementById("fileEdit").value, "utf-8", (error) => {
+        document.getElementById("fedit-status").textContent = error ? "Save failed: "+error.message : "File saved.";
     });
 };
 
 window.writeSettingsFile = () => {
     window.settings = {
+        ...window.settings,
         shell: document.getElementById("settingsEditor-shell").value,
         shellArgs: document.getElementById("settingsEditor-shellArgs").value,
         cwd: document.getElementById("settingsEditor-cwd").value,
@@ -834,7 +824,8 @@ window.writeSettingsFile = () => {
         disableFeedbackAudio: (document.getElementById("settingsEditor-disableFeedbackAudio").value === "true"),
         pingAddr: document.getElementById("settingsEditor-pingAddr").value,
         clockHours: Number(document.getElementById("settingsEditor-clockHours").value),
-        port: Number(document.getElementById("settingsEditor-port").value),
+        externalNetworkChecks: window.settings.externalNetworkChecks === true,
+        checkUpdates: window.settings.checkUpdates === true,
         monitor: Number(document.getElementById("settingsEditor-monitor").value),
         nointro: (document.getElementById("settingsEditor-nointro").value === "true"),
         nocursor: (document.getElementById("settingsEditor-nocursor").value === "true"),
@@ -846,7 +837,7 @@ window.writeSettingsFile = () => {
         hideDotfiles: (document.getElementById("settingsEditor-hideDotfiles").value === "true"),
         fsListView: (document.getElementById("settingsEditor-fsListView").value === "true"),
         experimentalGlobeFeatures: (document.getElementById("settingsEditor-experimentalGlobeFeatures").value === "true"),
-        experimentalFeatures: (document.getElementById("settingsEditor-experimentalFeatures").value === "true")
+        experimentalFeatures: false
     };
 
     Object.keys(window.settings).forEach(key => {
@@ -916,7 +907,7 @@ window.openShortcutsHelp = () => {
     window.keyboard.detach();
     new Modal({
         type: "custom",
-        title: `Available Keyboard Shortcuts <i>(v${electron.remote.app.getVersion()})</i>`,
+        title: `Available Keyboard Shortcuts <i>(v${remote.app.getVersion()})</i>`,
         html: `<h5>Using either the on-screen or a physical keyboard, you can use the following shortcuts:</h5>
                 <details open id="shortcutsHelpAccordeon1">
                     <summary>Emulator shortcuts</summary>
@@ -1032,7 +1023,7 @@ window.useAppShortcut = action => {
             window.keyboard.togglePasswordMode();
             return true;
         case "DEV_DEBUG":
-            electron.remote.getCurrentWindow().webContents.toggleDevTools();
+            remote.getCurrentWindow().webContents.toggleDevTools();
             return true;
         case "DEV_RELOAD":
             window.location.reload(true);
@@ -1044,7 +1035,7 @@ window.useAppShortcut = action => {
 };
 
 // Global keyboard shortcuts
-const globalShortcut = electron.remote.globalShortcut;
+const globalShortcut = remote.globalShortcut;
 globalShortcut.unregisterAll();
 
 window.registerKeyboardShortcuts = () => {
@@ -1106,7 +1097,7 @@ document.addEventListener("keydown", e => {
 // Fix #265
 window.addEventListener("keyup", e => {
     if (require("os").platform() === "win32" && e.key === "F4" && e.altKey === true) {
-        electron.remote.app.quit();
+        remote.app.quit();
     }
 });
 
@@ -1124,12 +1115,12 @@ window.onresize = () => {
 
 // See #413
 window.resizeTimeout = null;
-let electronWin = electron.remote.getCurrentWindow();
+let electronWin = remote.getCurrentWindow();
 electronWin.on("resize", () => {
     if (settings.keepGeometry === false) return;
     clearTimeout(window.resizeTimeout);
     window.resizeTimeout = setTimeout(() => {
-        let win = electron.remote.getCurrentWindow();
+        let win = remote.getCurrentWindow();
         if (win.isFullScreen()) return false;
         if (win.isMaximized()) {
             win.unmaximize();
@@ -1148,5 +1139,5 @@ electronWin.on("resize", () => {
 });
 
 electronWin.on("leave-full-screen", () => {
-    electron.remote.getCurrentWindow().setSize(960, 540);
+    remote.getCurrentWindow().setSize(960, 540);
 });

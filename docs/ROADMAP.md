@@ -1,22 +1,25 @@
 # GhostDeck roadmap
 
-## 0.1.0 Foundation
 Baseline upstream commit: 906d43feb7d7b858030a9385c989d795b1d06ba4.
-- [x] Repository available and initial manifests reviewed.
-- [ ] Review lockfiles, native module compatibility, Electron security and build scripts.
-- [ ] Establish reproducible Linux development startup.
-- [ ] Verify real shell, tabs, monitoring and clean shutdown.
-- [ ] Run security regression and dependency checks.
-- [ ] Apply GhostDeck branding while preserving attribution.
-- [ ] Build and smoke-test Linux AppImage.
+Stage-one verified repository commit: ec07a260c0f5309c4a2abb789a373995d6271eb6.
 
-Acceptance: documented non-root Linux startup, functional real shell and monitoring, security regression results and installable artifact. No feature expansion before baseline verification.
+## 0.1.0 development candidate (Linux first)
+- [x] Review upstream manifests, lockfiles, native module compatibility, Electron settings and build scripts.
+- [x] Upgrade Electron, PDF.js, native node-pty and tooling; replace terminal TCP/WebSocket transport with guarded local IPC.
+- [x] Add GhostDeck name, Linux icon, attribution and reproducible container staging.
+- [x] Implement initial Agency Engine, profile persistence, configurable accents, localized agency controls and effect toggle.
+- [x] Implement initial Scenario Engine: three offline missions, import of bounded synthetic JSON, timeline and controls in a sandboxed iframe.
+- [x] Add cinematic startup, unit and native regression checks and CI candidate workflow.
+- [ ] Verify Desktop E2E: real terminal, tabs, filesystem, PDF, monitoring, simulation controls, clean shutdown.
+- [ ] Complete legacy renderer migration: sandbox/context isolation, remove @electron/remote, and replace inline event handlers.
+- [ ] Verify Linux AppImage on a disposable host and compatibility of remaining build dependencies.
+- [ ] Release only after security review and owner approval.
 
-## Later milestones
-1. Agency Engine: configurable themes and fictionalized agency branding, persistent unofficial simulation label.
-2. Scenario Engine: local synthetic events, separate from PTY and real telemetry.
-3. Cinematic experience: boot sequences, sound and visual effects.
-4. Distribution: reproducible CI and Linux packaging.
+Implementation status is not release readiness. See [verification](VERIFICATION.md) for observed results, not assumptions.
 
-## Initial review findings
-Root manifest declares 3.0.0, Electron ^37.6.0 and Node >=20; src manifest still declares 2.2.8 and node-pty 0.10.1. Native ABI compatibility and supported runtime versions require verification. README references missing install-linux/install-windows scripts and legacy release links. Upstream security claims are not independently verified. No build or runtime test has been executed.
+## Follow-on improvements
+
+1. Finish secure normal renderer and full-workstation localization.
+2. Custom scenario/agency packages, richer fictional maps/dossiers, accessibility and visual refinement.
+3. Additional cinematic sound profiles and boot variations.
+4. CI desktop smoke tests, signed releases and broader platform support (after Linux baseline acceptance).

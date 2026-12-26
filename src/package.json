@@ -1,8 +1,8 @@
 {
-  "name": "edex-ui",
-  "productName": "eDEX-UI",
-  "version": "2.2.8",
-  "description": "eDEX-UI sci-fi interface",
+  "name": "ghostdeck",
+  "productName": "GhostDeck",
+  "version": "0.1.0",
+  "description": "Linux terminal and cinematic intelligence simulation workstation",
   "keywords": [
     "desktop",
     "sci-fi",
@@ -14,38 +14,33 @@
   "main": "_boot.js",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/GitSquared/edex-ui.git"
+    "url": "git+https://github.com/soheil-moradi/GhostDeck.git"
   },
   "author": "Gabriel 'Squared' SAILLARD <gabriel@saillard.dev> (https://gaby.dev)",
   "license": "GPL-3.0",
   "bugs": {
-    "url": "https://github.com/GitSquared/edex-ui/issues"
+    "url": "https://github.com/soheil-moradi/GhostDeck/issues"
   },
-  "homepage": "https://github.com/GitSquared/edex-ui#readme",
+  "homepage": "https://github.com/soheil-moradi/GhostDeck",
   "dependencies": {
-    "@electron/remote": "^1.2.2",
-    "@xterm/addon-attach": "^0.11.0",
+    "@electron/remote": "2.1.4",
     "@xterm/addon-fit": "^0.10.0",
     "@xterm/addon-webgl": "^0.18.0",
     "@xterm/xterm": "^5.5.0",
     "augmented-ui": "^1.1.2",
     "color": "3.2.1",
-    "geolite2-redist": "^2.0.4",
     "howler": "2.2.3",
     "maxmind": "4.3.2",
     "mime-types": "^2.1.33",
     "nanoid": "3.3.20",
-    "node-pty": "0.10.1",
-    "pdfjs-dist": "2.11.338",
+    "node-pty": "1.1.0",
+    "pdfjs-dist": "6.5.438",
     "pretty-bytes": "5.6.0",
-    "shell-env": "3.0.1",
     "signale": "1.4.0",
     "smoothie": "1.36.1",
     "systeminformation": "5.33.41",
     "tail": "2.2.4",
-    "username": "5.1.0",
-    "which": "2.0.2",
-    "ws": "7.5.16"
+    "which": "2.0.2"
   },
   "optionalDependencies": {
     "osx-temperature-sensor": "1.0.7"

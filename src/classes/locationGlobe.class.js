@@ -13,7 +13,7 @@ class LocationGlobe {
         this.parent.innerHTML += `<div id="mod_globe">
             <div id="mod_globe_innercontainer">
                 <h1>WORLD VIEW<i>GLOBAL NETWORK MAP</i></h1>
-                <h2>ENDPOINT LAT/LON<i class="mod_globe_headerInfo">0.0000, 0.0000</i></h2>
+                <h2>LOCAL GEOIP<i class="mod_globe_headerInfo">UNAVAILABLE</i></h2>
                 <div id="mod_globe_canvas_placeholder"></div>
                 <h3>OFFLINE</h3>
             </div>
@@ -88,8 +88,8 @@ class LocationGlobe {
                 } catch {
                     // do nothing
                 }
-                let geo = (data !== null ? data.location : {});
-                if (geo.latitude && geo.longitude) {
+                let geo = data?.location || {};
+                if (Number.isFinite(geo.latitude) && Number.isFinite(geo.longitude)) {
                     const lat = Number(geo.latitude);
                     const lon = Number(geo.longitude);
                     window.mods.globe.conns.push({
@@ -100,23 +100,12 @@ class LocationGlobe {
             };
             this.removeConn = ip => {
                 let index = this.conns.findIndex(x => x.ip === ip);
+                if (index < 0) return;
                 this.conns[index].pin.remove();
                 this.conns.splice(index, 1);
             };
 
-            // Add random satellites
-            let constellation = [];
-            for(var i = 0; i< 2; i++){
-                for(var j = 0; j< 3; j++){
-                    constellation.push({
-                        lat: 50 * i - 30 + 15 * Math.random(),
-                        lon: 120 * j - 120 + 30 * i,
-                        altitude: Math.random() * (1.7 - 1.3) + 1.3
-                    });
-                }
-            }
 
-            this.globe.addConstellation(constellation);
         }, 2000);
 
         // Init updaters when intro animation is done
@@ -141,8 +130,8 @@ class LocationGlobe {
     }
     addTemporaryConnectedMarker(ip) {
         let data = window.mods.netstat.geoLookup.get(ip);
-        let geo = (data !== null ? data.location : {});
-        if (geo.latitude && geo.longitude) {
+        let geo = data?.location || {};
+        if (Number.isFinite(geo.latitude) && Number.isFinite(geo.longitude)) {
             const lat = Number(geo.latitude);
             const lon = Number(geo.longitude);
 
@@ -190,7 +179,11 @@ class LocationGlobe {
         }
     }
     async updateConOnlineConnection() {
-        let newgeo = window.mods.netstat.ipinfo.geo;
+        let newgeo = window.mods.netstat.ipinfo?.geo;
+        if (!newgeo) {
+            document.querySelector("i.mod_globe_headerInfo").textContent = "LOCAL GEOIP / CONNECTIONS";
+            return;
+        }
         newgeo.latitude = Math.round(newgeo.latitude*10000)/10000;
         newgeo.longitude = Math.round(newgeo.longitude*10000)/10000;
 

@@ -76,7 +76,7 @@ if (!fs.existsSync(settingsFile)) {
     fs.writeFileSync(settingsFile, JSON.stringify({
         shell: (process.platform === "win32") ? "powershell.exe" : "bash",
         shellArgs: '',
-        cwd: electron.app.getPath("userData"),
+        cwd: electron.app.getPath("home"),
         keyboard: "en-US",
         theme: "tron",
         termFontSize: 15,
@@ -177,7 +177,6 @@ function createWindow(settings) {
         display = electron.screen.getPrimaryDisplay();
     }
     let {x, y, width, height} = display.bounds;
-    width++; height++;
     win = new BrowserWindow({
         title: "GhostDeck",
         x,

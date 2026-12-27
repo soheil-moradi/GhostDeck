@@ -16,3 +16,6 @@ GhostDeck is a GPL-3.0 desktop terminal and cinematic intelligence simulator der
 ## Delivery
 Read docs/ROADMAP.md before implementation. Establish a working upstream baseline before feature work. Review both package manifests and lockfiles, Electron security settings, native modules and build scripts. Do not disable sandboxing or security checks to make builds pass. Use non-root development. Do not publish releases or change repository settings without approval.
 Record exact commands, environment and results. Distinguish source review, unit tests, integration tests and desktop end-to-end verification. Never claim unrun tests passed.
+
+## Approved workstation experience refactor (2026-12-27)
+Owner authorizes substantial frontend refactoring while preserving working native core and security boundaries. Read docs/PRODUCT_VISION.md, ARCHITECTURE.md, UI_UX.md, AGENCY_ENGINE.md, AUDIO_ENGINE.md, AUTHENTICATION.md, SIMULATION.md, PERFORMANCE.md and BUG_TRACKER.md under docs/ before implementation. Fullscreen immersive experience, existing startup/typing audio, agency identity and Linux-account login direction are approved. PAM is conditional on secure compatibility validation. Prioritize performance and end-to-end acceptance; keep master unchanged. Documentation approval does not imply implementation or verification.

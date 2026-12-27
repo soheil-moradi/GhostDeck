@@ -1,0 +1,5 @@
+# Agency engine
+
+Status: approved experience; exact assets and licensing pending review.
+
+Provide Ghost Division, CIA, NSA, MOIS, MI6, FSB and Custom profiles. Each has distinctive unofficial emblem, branding, palette, typography, locale, boot/login identity, sound profile and fictional dossier/mission styling. Use original inspired marks rather than imply official affiliation; review asset provenance and licensing. Show clear unofficial simulation labeling, including access screen. Central theme tokens cover background, panel, accent, text, muted, terminal, icons, file browser, globe, charts, keyboard and simulation. Semantic warning/error/success colors remain distinct. Suggested palettes (design defaults, adjustable): CIA navy/silver #739CC7; NSA emerald #62C995; MOIS matte gold #C8A96B on #080C10/#111820, text #D8DEE5, muted #72808C; MI6 navy/silver #A4B6D1; FSB dark red #B95555; Ghost teal #70DFCF. MOIS Persian RTL, FSB Russian, others English by default. Persist selection, support switching before login and in workstation; custom profiles validated and bounded. No real agency access or affiliation.

@@ -32,3 +32,12 @@ Source implementation and regression coverage completed; desktop acceptance rema
 - BUG-007: bounded, two-column system summary and scrollable side panels.
 - BUG-008: consistent profile accent across interface, terminal, charts and globe; fictional agency identity, localized simulation controls and existing effect cues.
 - Renderer acceptance: run the desktop smoke on a non-root graphical Linux session and manually verify Wayland dual-monitor placement and the packaged AppImage.
+
+## Approved workstation experience refactor (2026-12-27)
+Requirements: [product vision](PRODUCT_VISION.md), [architecture](ARCHITECTURE.md), [UI](UI_UX.md), [agency](AGENCY_ENGINE.md), [audio](AUDIO_ENGINE.md), [authentication](AUTHENTICATION.md), [simulation](SIMULATION.md), [performance](PERFORMANCE.md), [bugs](BUG_TRACKER.md).
+1. Profile and fix BUG-009; establish baseline.
+2. Refactor frontend, fullscreen layout, keyboard, overflow and RTL; unify theme (BUG-010–013).
+3. Expand agency identity, emblems, boot and audio; preserve existing sound cues.
+4. Implement access/login and lock after authentication threat model and PAM compatibility validation.
+5. Expand cinematic simulation without weakening isolation; finish legacy renderer hardening.
+6. Run regression, actual renderer, performance and packaged Linux desktop tests; owner acceptance before release. All new work pending implementation.

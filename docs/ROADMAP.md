@@ -41,3 +41,20 @@ Requirements: [product vision](PRODUCT_VISION.md), [architecture](ARCHITECTURE.m
 4. Implement access/login and lock after authentication threat model and PAM compatibility validation.
 5. Expand cinematic simulation without weakening isolation; finish legacy renderer hardening.
 6. Run regression, actual renderer, performance and packaged Linux desktop tests; owner acceptance before release. All new work pending implementation.
+
+## Approved four-phase delivery plan
+This plan groups and supersedes the six-step scheduling above, without removing any requirements. All phases are pending implementation and acceptance. Each phase targets one cohesive commit and one usable Linux AppImage, subject to actual build and desktop verification.
+
+### Phase 1 — Core Stabilization & UI Refactor
+Profile and fix BUG-009–013; rebuild responsive workstation layout, unify theme tokens, default to frameless fullscreen with F11/windowed and multi-monitor support, correct keyboard width, overflow and Persian RTL, optimize monitoring/globe based on measurements. Preserve real terminal, file browser, simulation isolation and existing sounds. Deliver a daily-use workstation. Target commit: `refactor(core): stabilize performance and rebuild workstation UI`.
+
+### Phase 2 — Agency Identity & Cinematic Experience
+Complete seven agency profiles, original unofficial emblems, distinct visual identity, cinematic boot, centralized audio with startup/typing/backspace and interaction cues, agency sound profiles, volume/effect/language settings and persistence. Deliver a coherent audiovisual workstation. Target commit: `feat(experience): introduce agency identities and cinematic audio`.
+
+### Phase 3 — Secure Access & Login
+Migrate relevant privileged renderer/IPC boundaries before real credential entry. Deliver fullscreen agency login, current Linux username, secure PAM integration only if validated, lock/logout, idle timeout, session lifecycle and audio/animation. If PAM cannot be safely supported, explicitly label non-security cinematic access or defer real authentication; report the unmet requirement. Target commit: `feat(access): implement secure workstation login and session management`.
+
+### Phase 4 — Intelligence Simulation & Release Candidate
+Complete fictional briefing, dossiers, synthetic map/radar, messages, alerts, reports and agency missions. Preserve offline isolation and real workstation functionality. Finish security hardening, renderer/native tests, dependency audits, performance regression and AppImage verification. Deliver 0.1.0 release candidate, not a published release. Target commit: `feat(simulation): complete intelligence experience and release candidate`.
+
+Acceptance gates are in VERIFICATION.md. Do not expand scope before validating each phase's core workflow.

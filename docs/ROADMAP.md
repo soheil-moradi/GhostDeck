@@ -43,7 +43,7 @@ Requirements: [product vision](PRODUCT_VISION.md), [architecture](ARCHITECTURE.m
 6. Run regression, actual renderer, performance and packaged Linux desktop tests; owner acceptance before release. All new work pending implementation.
 
 ## Approved four-phase delivery plan
-This plan groups and supersedes the six-step scheduling above, without removing any requirements. All phases are pending implementation and acceptance. Each phase targets one cohesive commit and one usable Linux AppImage, subject to actual build and desktop verification.
+This plan groups and supersedes the six-step scheduling above, without removing any requirements. Phase 1 has candidate changes pending desktop validation. Phases 2–4 are pending implementation. Each phase targets one cohesive commit and one usable Linux AppImage, subject to actual build and desktop verification.
 
 ### Phase 1 — Core Stabilization & UI Refactor
 Profile and fix BUG-009–013; rebuild responsive workstation layout, unify theme tokens, default to frameless fullscreen with F11/windowed and multi-monitor support, correct keyboard width, overflow and Persian RTL, optimize monitoring/globe based on measurements. Preserve real terminal, file browser, simulation isolation and existing sounds. Deliver a daily-use workstation. Target commit: `refactor(core): stabilize performance and rebuild workstation UI`.

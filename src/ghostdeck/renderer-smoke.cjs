@@ -24,6 +24,15 @@ async function run(win) {
                 const r = document.getElementById(id).getBoundingClientRect();
                 out[id] = r.width > 0 && r.height > 0 && r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
             }
+            const rows = [...document.querySelectorAll("#keyboard .keyboard_row")];
+            out.keyboardWidth = rows.length > 0 && rows.every(row => {
+                const bounds = row.getBoundingClientRect();
+                const keys = [...row.children].map(k => k.getBoundingClientRect());
+                return bounds.width >= document.getElementById("keyboard").clientWidth * .98 &&
+                    Math.abs(keys[0].left - bounds.left) < 2 && Math.abs(keys.at(-1).right - bounds.right) < 2 &&
+                    keys.every((key,i) => key.width >= 20 && key.height >= 16 &&
+                        (!i || key.left >= keys[i-1].right - .5));
+            });
             return out;
         })()`);
         for (const [id,visible] of Object.entries(layout)) assert.ok(visible, "Panel outside viewport: " + id);
@@ -55,6 +64,9 @@ async function run(win) {
         return await f.executeJavaScript("document.body.dataset.agency==='mois'") ? f : null;
     }, "agency refresh");
     assert.equal(await child.executeJavaScript("document.documentElement.lang"),"fa");
+    assert.equal(await child.executeJavaScript("document.documentElement.dir"),"rtl");
+    assert.equal(await exec("document.querySelector('#ghostdeck-controls').dir"),"rtl");
+    assert.equal(await exec("getComputedStyle(document.querySelector('#main_shell_innercontainer')).direction"),"ltr");
     assert.equal(await exec("window.term[0].term.options.theme.foreground"),"#d6b76c");
     await exec("document.querySelector('[data-mode=normal]').click()");
     assert.ok(await exec("!document.querySelector('.gd-simulation iframe') && !!window.term[0].term && !!window.fsDisp"));

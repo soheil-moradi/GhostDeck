@@ -19,6 +19,7 @@
         ru: ["НЕОФИЦИАЛЬНАЯ СИМУЛЯЦИЯ · СИНТЕТИЧЕСКИЕ ДАННЫЕ", "Миссия", "Учебные события", "Старт", "Далее", "Сброс", "Авто", "Пауза"]
     }[locale];
     document.documentElement.lang = locale;
+    document.documentElement.dir = locale === "fa" ? "rtl" : "ltr";
     byId("simulation-label").textContent = copy[0];
     byId("mission-label").textContent = copy[1];
     byId("event-label").textContent = copy[2];

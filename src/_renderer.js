@@ -273,11 +273,11 @@ async function displayTitleScreen() {
         document.body.appendChild(bootScreen);
     }
     bootScreen.innerHTML = "";
-    const { profile, effectFor } = require("./ghostdeck/agency.cjs");
+    const { profile } = require("./ghostdeck/agency.cjs");
     let saved;
     try { saved = JSON.parse(fs.readFileSync(path.join(settingsDir, "agency.json"), "utf8")); } catch (_) {}
     const agency = profile(saved);
-    if (agency.sound) window.audioManager[effectFor(agency.id)].play();
+    if (agency.sound) window.audioManager.theme.play();
 
     await _delay(400);
 
@@ -1115,13 +1115,6 @@ window.addEventListener("keyup", e => {
 electron.webFrame.setVisualZoomLevelLimits(1, 1);
 
 // Resize terminal with window
-window.onresize = () => {
-    if (typeof window.currentTerm !== "undefined") {
-        if (typeof window.term[window.currentTerm] !== "undefined") {
-            window.term[window.currentTerm].fit();
-        }
-    }
-};
 
 // Native window sizing is managed by the main process and compositor.
 let electronWin = remote.getCurrentWindow();

@@ -62,3 +62,12 @@ Status: approved plan only; no implementation or test results implied.
 - Phase 4: complete synthetic mission workflow and actual Chromium isolation, no regression of real terminal or earlier phases; native PTY/IPC, renderer tests, dependency audits, performance and clean shutdown; packaged Linux desktop acceptance and owner approval before release.
 
 For each phase record commit, artifact/build command, environment, exact tests and results, limitations, known bugs and owner acceptance. Distinguish implemented, unit-tested, integration-tested, desktop-verified and accepted. Run available tests before handoff; consolidate owner desktop checks into one practical acceptance session. If packaging or GUI testing is blocked, report it and provide reproducible commands rather than claiming a usable artifact was verified. Preserve previous accepted baseline and do not proceed on failed acceptance without explicit owner approval.
+
+### Phase 1 candidate, 2026-12-27
+
+Linux x64, Node 24.24.0, Electron 45.8.2 (ABI 150), base f6d1654. BUG-009 through BUG-013 have candidate changes pending desktop acceptance. The default fullscreen setting still respects saved window state and --windowed. F11 toggles fullscreen. The agency toolbar provides a drag area.
+
+- npm test passed 11 tests before and 12 after. Ran npm ci --no-audit --no-fund and npm ci --prefix src --ignore-scripts --no-audit --no-fund, then node node_modules/electron/install.js and node_modules/.bin/electron-rebuild -v 45.8.2 -m src -w node-pty.
+- ELECTRON_RUN_AS_NODE=1 node_modules/.bin/electron scripts/check-native.cjs and ELECTRON_RUN_AS_NODE=1 node_modules/.bin/electron scripts/check-terminal-ipc.cjs passed.
+- node /tmp/profile.cjs (temporary Node VM harness): median of 21 calls to the grouping block in Toplist.updateList, excluding fixture setup, 58.65 ms before and 0.61 ms after (0.84 ms repeat). Each list had 5000 ascending PIDs starting at zero, name proc plus PID modulo 2500, CPU and memory both 1. Grouping enabled. No DOM or real telemetry in this measurement.
+- node_modules/.bin/electron src --renderer-smoke --windowed --nointro stopped before rendering because ProcessSingleton socket creation was denied. Docker unavailable locally. Pending packaged visual, audio, scrolling, multi-display and performance checks per PERFORMANCE.md. No whole-app speedup or desktop acceptance claimed.

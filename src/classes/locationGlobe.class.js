@@ -49,21 +49,17 @@ class LocationGlobe {
             placeholder.remove();
             container.append(this.globe.domElement);
 
-            // Init animations
+            let visible = false;
+            const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; });
+            observer.observe(container);
+            const delay = matchMedia("(prefers-reduced-motion: reduce)").matches ? 500 : 1000 / 30;
             this._animate = () => {
-                if (window.mods.globe.globe) {
-                    window.mods.globe.globe.tick();
+                if (!container.isConnected || window.mods.globe !== this || !this._animate) {
+                    observer.disconnect();
+                    return;
                 }
-                if (window.mods.globe._animate) {
-                    setTimeout(() => {
-                        try {
-                            requestAnimationFrame(window.mods.globe._animate);
-                        } catch(e) {
-                            // We probably got caught in a theme change. Print it out but everything should keep running fine.
-                            console.warn(e);
-                        }
-                    }, 1000 / 30);
-                }
+                if (visible && !document.hidden) this.globe.tick();
+                setTimeout(() => requestAnimationFrame(this._animate || (() => observer.disconnect())), delay);
             };
             this.globe.init(window.theme.colors.light_black, () => {
                 this._animate();

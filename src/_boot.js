@@ -186,7 +186,7 @@ function createWindow(settings) {
         movable: true,
         fullscreen,
         autoHideMenuBar: true,
-        frame: true,
+        frame: false,
         backgroundColor: '#000000',
         webPreferences: {
             devTools: true,

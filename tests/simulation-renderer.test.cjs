@@ -51,6 +51,7 @@ test("bundled renderer applies locale and imports bounded JSON as text",async()=
     const {elements:e,body,document} = harness({id:"mois"});
     assert.equal(body.dataset.agency,"mois");
     assert.equal(document.documentElement.lang,"fa");
+    assert.equal(document.documentElement.dir,"rtl");
     const data={title:"<img src=x onerror=alert(1)>",briefing:"Synthetic only",events:[["TEST","<script>literal</script>"]]};
     const input=e["import-mission"];
     input.files=[{size:100,text:async()=>JSON.stringify(data)}];

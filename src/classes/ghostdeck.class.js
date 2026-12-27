@@ -63,7 +63,9 @@ class GhostDeckControls {
         new ResizeObserver(fit).observe(shellContainer.querySelector("#main_shell_innercontainer"));
         const apply = () => {
             const t = labels[current.locale];
-            root.style.setProperty("--gd-accent", current.accent);
+            root.lang = current.locale;
+            root.dir = current.locale === "fa" ? "rtl" : "ltr";
+            document.body.style.setProperty("--gd-accent", current.accent);
             root.querySelector(".gd-call").textContent = current.callSign + " / " + current.name;
             root.querySelector(".gd-real").textContent = t.real;
             root.querySelector(".gd-disclaimer").textContent = t.unofficial;
@@ -139,8 +141,7 @@ class GhostDeckControls {
         });
         select.addEventListener("change", () => { current = profile({ id: select.value, sound: current.sound }); apply(); save(); refreshFrame(); });
         custom.addEventListener("change", () => { current = profile({...current, name: custom.value}); apply(); save(); refreshFrame(); });
-        root.querySelector(".gd-accent").addEventListener("input", event => { current = profile({...current, accent: event.target.value}); apply(); });
-        root.querySelector(".gd-accent").addEventListener("change", () => { save(); refreshFrame(); });
+        root.querySelector(".gd-accent").addEventListener("change", event => { current = profile({...current, accent: event.target.value}); apply(); save(); refreshFrame(); });
         root.querySelector(".gd-language").addEventListener("change", event => {
             current = profile({...current, locale: event.target.value}); apply(); save();
             refreshFrame();

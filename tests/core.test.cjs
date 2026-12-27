@@ -68,3 +68,15 @@ test("simulation frame has no Node, network or parent bridge", () => {
     const html=require("../src/ghostdeck/simulation-document.cjs").simulationDocument({id:"ghost"});
     assert.match(html,/connect-src 'none'/);
 });
+
+test("process grouping keeps lowest PID, sums usage and preserves the source", () => {
+    const {groupProcesses} = require("../src/ghostdeck/processes.cjs");
+    const list = [
+        {name:"__proto__",pid:4,cpu:2,mem:3},
+        {name:"shell",pid:3,cpu:1,mem:1},
+        {name:"__proto__",pid:1,cpu:5,mem:7}
+    ];
+    const before = structuredClone(list);
+    assert.deepEqual(groupProcesses(list), [{name:"__proto__",pid:1,cpu:7,mem:10},list[1]]);
+    assert.deepEqual(list,before);
+});

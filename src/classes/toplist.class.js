@@ -19,40 +19,44 @@ class Toplist {
             this.updateList();
         }, 2000);
     }
+    static renderRows(table, list, formatRuntime) {
+        if (!table) return;
+        const columns = formatRuntime ? ["pid","name","user","cpu","mem","state","started","runtime"] : ["pid","name","cpu","mem"];
+        while (table.children.length > list.length) table.lastElementChild.remove();
+        list.forEach((proc, index) => {
+            let row = table.children[index];
+            if (!row) {
+                row = document.createElement("tr");
+                for (const column of columns) {
+                    const cell = row.insertCell();
+                    if (formatRuntime) cell.className = column;
+                    else if (column === "name") cell.append(document.createElement("strong"));
+                }
+                table.append(row);
+            }
+            columns.forEach((column, i) => {
+                const cell = row.cells[i].firstElementChild || row.cells[i];
+                let value = proc[column];
+                if (column === "cpu" || column === "mem") value = Math.round(value * 10) / 10 + "%";
+                if (column === "runtime") value = formatRuntime(value);
+                if (cell.textContent !== String(value)) cell.textContent = String(value);
+            });
+        });
+    }
     updateList() {
         if (this.currentlyUpdating) return;
 
         this.currentlyUpdating = true;
         window.si.processes().then(data => {
             if (window.settings.excludeThreadsFromToplist === true) {
-                data.list = data.list.sort((a, b) => {
-                    return (a.pid-b.pid);
-                }).filter((e, index, a) => {
-                    let i = a.findIndex(x => x.name === e.name);
-                    if (i !== -1 && i !== index) {
-                        a[i].cpu = a[i].cpu+e.cpu;
-                        a[i].mem = a[i].mem+e.mem;
-                        return false;
-                    }
-                    return true;
-                });
+                data.list = require("./ghostdeck/processes.cjs").groupProcesses(data.list);
             }
 
             let list = data.list.sort((a, b) => {
                 return ((b.cpu-a.cpu)*100 + b.mem-a.mem);
             }).splice(0, 5);
 
-            document.querySelectorAll("#mod_toplist_table > tr").forEach(el => {
-                el.remove();
-            });
-            list.forEach(proc => {
-                let el = document.createElement("tr");
-                el.innerHTML = `<td>${proc.pid}</td>
-                                <td><strong>${proc.name}</strong></td>
-                                <td>${Math.round(proc.cpu*10)/10}%</td>
-                                <td>${Math.round(proc.mem*10)/10}%</td>`;
-                document.getElementById("mod_toplist_table").append(el);
-            });
+            Toplist.renderRows(document.getElementById("mod_toplist_table"), list);
             this.currentlyUpdating = false;
         });
     }
@@ -102,17 +106,7 @@ class Toplist {
             currentlyUpdating = true;
             window.si.processes().then(data => {
                 if (window.settings.excludeThreadsFromToplist === true) {
-                    data.list = data.list.sort((a, b) => {
-                        return (a.pid - b.pid);
-                    }).filter((e, index, a) => {
-                        let i = a.findIndex(x => x.name === e.name);
-                        if (i !== -1 && i !== index) {
-                            a[i].cpu = a[i].cpu + e.cpu;
-                            a[i].mem = a[i].mem + e.mem;
-                            return false;
-                        }
-                        return true;
-                    });
+                    data.list = require("./ghostdeck/processes.cjs").groupProcesses(data.list);
                 }
 
                 data.list.forEach(proc => {
@@ -171,22 +165,7 @@ class Toplist {
 
                 if (removed) clearInterval(updateInterval);
                 else {
-                    document.querySelectorAll("#processList > tr").forEach(el => {
-                        el.remove();
-                    });
-
-                    list.forEach(proc => {
-                        let el = document.createElement("tr");
-                        el.innerHTML = `<td class="pid">${proc.pid}</td>
-                            <td class="name">${proc.name}</td>
-                            <td class="user">${proc.user}</td>
-                            <td class="cpu">${Math.round(proc.cpu * 10) / 10}%</td>
-                            <td class="mem">${Math.round(proc.mem * 10) / 10}%</td>
-                            <td class="state">${proc.state}</td>
-                            <td class="started">${proc.started}</td>
-                            <td class="runtime">${formatRuntime(proc.runtime)}</td>`;
-                        document.getElementById("processList").append(el);
-                    });
+                    Toplist.renderRows(document.getElementById("processList"), list, formatRuntime);
                 }
             });
         }
